@@ -45,7 +45,18 @@ try {
   #map { position:fixed; inset:0; display:block; cursor:grab; }
   #map.drag { cursor:grabbing; }
   .bar { position:fixed; top:0; left:0; right:0; display:flex; gap:8px; align-items:center;
-         padding:10px 14px; background:linear-gradient(#070b14ee,#070b1400); z-index:5; flex-wrap:wrap; }
+         padding:10px 14px; z-index:5; flex-wrap:wrap; }
+  /* Панель чуть прозрачнее к левому краю: справа плотная подложка, влево она мягко
+     растворяется, а вниз — как раньше, до нуля. Маска перемножает обе оси, поэтому
+     итоговая плотность = горизонталь × вертикаль. */
+  .bar::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+                 background:linear-gradient(90deg,rgba(7,11,20,.58),rgba(7,11,20,.80) 42%,rgba(7,11,20,.93));
+                 -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 52%,#0000 100%);
+                 mask-image:linear-gradient(180deg,#000 0%,#000 52%,#0000 100%); }
+  /* Тройку «Смешария · RU · Галактика» прижимаем к правому краю: если она влезает
+     в первую строку — встаёт справа, если переносится — выравнивается по правому
+     краю второй строки. DOM не трогаем: mobile-ui.js переносит эти же узлы. */
+  #smeshariaWrap { margin-left:auto; }
   .brand { font-weight:700; letter-spacing:.08em; color:var(--gold); margin-right:10px; white-space:nowrap; }
   .brand small { display:block; font-weight:400; letter-spacing:0; color:var(--dim); font-size:11px; }
   input[type=text] { background:#0b1220; border:1px solid var(--line); color:#e8eeff; padding:7px 10px;
@@ -205,7 +216,7 @@ try {
 <link rel="stylesheet" href="assets/star-browser.css?v=3">
 <link rel="stylesheet" href="assets/gui-tones.css?v=3">
 <link rel="stylesheet" href="assets/liquid-glass.css?v=5d7dd49001">
-<link rel="stylesheet" href="assets/ui-layout.css?v=d65a76c514">
+<link rel="stylesheet" href="assets/ui-layout.css?v=8a5a7a89fa">
 </head>
 <body>
 <canvas id="map"></canvas>
@@ -256,7 +267,7 @@ try {
   </div>
 </div>
 
-<script src="js/i18n.js?v=b9c8f485b3"></script>
+<script src="js/i18n.js?v=8d3967ec6c"></script>
 <script src="js/moon-facts.js?v=2"></script>
 <script src="js/generation-pools.js?v=2"></script>
 <script src="js/generation-policy.js?v=2"></script>
@@ -355,6 +366,8 @@ let hoverBlock = null;          // после перетаскивания сл�
 const MOON_CACHE = new Map();   // moonSpecs на BigInt, поэтому кешируем
 let transitionSnapshot = null, transitionStart = 0, transitioning = false; // {kind:'planet'|'star', system, planet}
 let lastFrame = performance.now();
+/* Шаг кадра в секундах для плавных переходов внутри отрисовки (подписи планет). */
+let frameDt = 1 / 60;
 const dpr = Math.min(2, devicePixelRatio || 1);
 
 const CAT_COLOR = { very_hot:'#c8562e', hot:'#c08050', temperate:'#7fa06a', habitable:'#3f7fc0',
@@ -366,9 +379,9 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => c === '&' ? 
 const STAR_DATA = {
   red_dwarf:{ru:'красный карлик',t:3000,lum:0.20,color:'#ff6a4a'},
   yellow_dwarf:{ru:'жёлтый карлик',t:5800,lum:1.00,color:'#ffe6b0'},
-  white_yellow_dwarf:{ru:'жёлто-белый карлик',t:7000,lum:2.00,color:'#fff4d6'},
+  white_yellow_dwarf:{ru:'жёлто-белая звезда',t:7000,lum:2.00,color:'#fff4d6'},
   white_dwarf:{ru:'белый карлик',t:10000,lum:0.05,color:'#e8f0ff'},
-  blue_dwarf:{ru:'голубой карлик',t:20000,lum:5.00,color:'#9fc8ff'},
+  blue_dwarf:{ru:'голубая звезда',t:20000,lum:5.00,color:'#9fc8ff'},
   white_giant:{ru:'белый гигант',t:9000,lum:40,color:'#f2f6ff'},
   blue_giant:{ru:'голубой гигант',t:18000,lum:80,color:'#9fc0ff'},
   yellow_giant:{ru:'жёлтый гигант',t:5200,lum:60,color:'#ffd98a'},
@@ -377,8 +390,8 @@ const STAR_DATA = {
   red_supergiant:{ru:'красный сверхгигант',t:3200,lum:400,color:'#ff6040'},
   carbon_star:{ru:'углеродная звезда',t:2800,lum:25,color:'#ff8844'},
   brown_dwarf:{ru:'коричневый карлик',t:1500,lum:0.01,color:'#8a3a2a'},
-  orange_dwarf:{ru:'оранжевый карлик',t:4200,lum:.45,color:'#ffad68'},white_star:{ru:'белая звезда',t:9000,lum:8,color:'#f2f2ff'},white_blue_dwarf:{ru:'голубо-белая звезда',t:15000,lum:16,color:'#cbdeff'},white_supergiant:{ru:'белый сверхгигант',t:9000,lum:500,color:'#f2f2ff'},blue_supergiant:{ru:'голубой сверхгигант',t:23000,lum:1000,color:'#9dc5ff'},
-  magnetar:{ru:'магнитар',t:1000000,lum:0.001,color:'#bfe0ff'}
+  orange_dwarf:{ru:'оранжевый карлик',t:4200,lum:.45,color:'#ffad68'},white_star:{ru:'белая звезда',t:9000,lum:8,color:'#f2f2ff'},white_blue_dwarf:{ru:'бело-голубая звезда',t:15000,lum:16,color:'#cbdeff'},white_supergiant:{ru:'белый сверхгигант',t:9000,lum:500,color:'#f2f2ff'},blue_supergiant:{ru:'голубой сверхгигант',t:23000,lum:1000,color:'#9dc5ff'},
+  magnetar:{ru:'магнетар',t:1000000,lum:0.001,color:'#bfe0ff'}
 };
 function starAppearance(key) {
   const base=STAR_DATA[key]||STAR_DATA.yellow_dwarf;
@@ -1323,13 +1336,21 @@ function drawPlanets(alpha, now) {
       const focused = (selected && selected.planet === p) || (follow && follow.planet === p);
       const moonAlpha = alpha * smooth(600, 1600, cam.z) * (focused ? 1 : (cam.z > 2200 ? 0.65 : 0));
       if (moonAlpha > 0.02 && p.moons > 0) drawMoons(px, py, drawR, p, moonAlpha, now, focused);
-      const labelA = alpha * (1 - smooth(1600, 3000, cam.z)) * smooth(55, 110, cam.z);
-      if (labelA > 0.02 && visible) {
-        const right = px >= starX;
-        ctx.globalAlpha = labelA;
+      /* Подпись не щёлкает: у каждой планеты своя плавная прозрачность и своя
+         плавная сторона. Появление и исчезание вместе укладываются в ~0.5 с,
+         а переход на другую сторону от звезды — это сдвиг, а не прыжок. */
+      const labelTarget = visible ? alpha * (1 - smooth(1600, 3000, cam.z)) * smooth(55, 110, cam.z) : 0;
+      if (p._labelA === undefined || !Number.isFinite(p._labelA)) p._labelA = labelTarget;
+      else p._labelA += (labelTarget - p._labelA) * Math.min(1, frameDt / 0.17);
+      const sideTarget = px >= starX ? 1 : -1;
+      if (p._labelSide === undefined) p._labelSide = sideTarget;
+      else p._labelSide += (sideTarget - p._labelSide) * Math.min(1, frameDt / 0.26);
+      if (p._labelA > 0.012 && visible) {
+        const dir = p._labelSide >= 0 ? 1 : -1;
+        ctx.globalAlpha = Math.min(1, p._labelA);
         ctx.font = '11px "Segoe UI",system-ui';
-        ctx.textAlign = right ? 'left' : 'right'; ctx.fillStyle = focused ? '#ffe6b0' : '#c6d4f2';
-        ctx.fillText(N(p.designation), px + (right ? 1 : -1)*(drawR + 8), py + 3);
+        ctx.textAlign = dir > 0 ? 'left' : 'right'; ctx.fillStyle = focused ? '#ffe6b0' : '#c6d4f2';
+        ctx.fillText(N(p.designation), px + dir * (drawR + 8), py + 3);
       }
     });
   });
@@ -2165,6 +2186,7 @@ function showStar(system) {
 function animate(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
+  frameDt = dt;
   // Время реалистичное: тики, не зависят от зума. x1 = 20 тиков/с.
   simTicks += dt * 20 * simSpeed;
   if (now - lastTicksPaint > 140) { lastTicksPaint = now; paintTicks(); }
