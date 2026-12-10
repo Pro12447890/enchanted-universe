@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Достижения — Enchanted Universe</title>
+<meta name="description" content="Достижения Enchanted Universe: путь от первого слитка стали до дальнего космоса, все условия и ответвления.">
+<meta name="theme-color" content="#080f18">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/achievements.css?v=ebbb890f4e">
+</head>
+<body>
+<a class="skip" href="#achievements" data-copy="skip">К списку достижений</a>
+<div class="shell">
+  <header class="page-head">
+    <a class="brand" href="index.html">enchanted <span>universe</span></a>
+    <nav aria-label="Разделы сайта" id="siteNav">
+      <a href="index.html" data-copy="map">Карта</a>
+      <a href="crafts.html" data-copy="crafts">Крафты</a>
+      <a href="achievements.html" aria-current="page" data-copy="heading">Достижения</a>
+      <button id="langBtn" type="button" aria-label="Switch to English">RU</button>
+    </nav>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="pageTitle">
+      <p class="eyebrow" data-copy="eyebrow">ПУТЬ К ЗВЁЗДАМ</p>
+      <h1 id="pageTitle" data-copy="heading">Достижения</h1>
+      <p class="lead" data-copy="intro">От первого стального слитка до миров за пределами Солнечной системы. Пройдите по основной ветви или исследуйте её ответвления.</p>
+      <p class="scope-note" data-copy="scope">Это справочник ветки мода. Достижения выдаются в Minecraft; состояние вашего мира здесь не отображается.</p>
+      <div id="summary" class="summary" aria-label="Типы достижений"></div>
+    </section>
+    <section class="journey-panel" aria-labelledby="journeyTitle">
+      <div class="section-head"><h2 id="journeyTitle" data-copy="journey">Ветка освоения космоса</h2><span class="map-hint" data-copy="mapHint">Выберите узел, чтобы перейти к описанию · схему можно прокручивать</span></div>
+      <div id="graphViewport" class="graph-viewport" tabindex="0" role="region" aria-label="Схема достижений с горизонтальной прокруткой">
+        <div class="graph-canvas"><svg id="graphLines" aria-hidden="true"></svg><ol id="graph" class="graph" aria-label="Ветви достижений"></ol></div>
+      </div>
+    </section>
+    <section aria-labelledby="listTitle">
+      <div class="section-head"><h2 id="listTitle" data-copy="all">Все достижения</h2><span id="counter" class="counter" role="status" aria-live="polite"></span></div>
+      <div class="filters">
+        <label class="search"><span class="visually-hidden" data-copy="searchLabel">Поиск достижений</span><input id="search" type="search" placeholder="Название или описание…" autocomplete="off"></label>
+        <label><span data-copy="typeLabel">Тип</span><select id="frame"><option value="" data-copy="allTypes">Все типы</option><option value="task" data-copy="task">Обычные</option><option value="goal" data-copy="goal">Цели</option><option value="challenge" data-copy="challenge">Испытания</option></select></label>
+        <label><span data-copy="branchLabel">Ветка</span><select id="branch"><option value="" data-copy="allBranches">Все ветки</option><option value="main" data-copy="main">Основной путь</option><option value="jetpack" data-copy="jetpack">Джетпак</option><option value="moon" data-copy="moonBranch">Луна</option><option value="survival" data-copy="survival">Выживание</option></select></label>
+      </div>
+      <ol id="achievements" class="achievements"></ol>
+      <p id="empty" class="empty" hidden data-copy="empty">Достижения с такими условиями не найдены.</p>
+      <noscript><p>Для интерактивной схемы включите JavaScript. / Enable JavaScript to view the interactive journey.</p></noscript>
+    </section>
+  </main>
+  <footer><a href="crafts.html" data-copy="footerCrafts">Подготовьте снаряжение в каталоге крафтов →</a></footer>
+</div>
+<script src="js/i18n.js?v=add0001f63"></script>
+<script src="achievements-data.js?v=b13e07633c"></script>
+<script src="js/achievements.js?v=6fa9f7113b"></script>
+</body>
+</html>

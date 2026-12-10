@@ -6,3 +6,66 @@
 @media(max-width:700px){.ob-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}}
 
 .ob-active-filters{display:flex;flex-wrap:wrap;gap:6px;max-height:105px;overflow:auto}.object-browser .ob-filter-chip{min-height:28px;padding:4px 9px;border-color:#618b71;background:#1c382a;color:#d0ecc0;font-size:11px}.ob-filter-chip:hover{background:#395336}
+.ob-selected-values{display:flex;flex-wrap:wrap;gap:4px;min-height:0}.ob-selected-values:empty{display:none}.object-browser .ob-selected-values .ob-filter-chip{font-size:11px;min-height:26px;padding:3px 7px}.ob-technogenicity{display:flex;flex-direction:column;gap:9px;border:1px solid #34576e;border-radius:10px;padding:9px;min-width:0;margin:0}.ob-technogenicity legend{color:#91d2e7;font-size:12px;padding:0 5px}
+@media(max-width:700px){.mobile-map-ui .ob-technogenicity{grid-column:1/-1}}
+.ob-mobile-view-toggle{display:none}
+.object-browser .ob-header h2{min-width:0;overflow-wrap:anywhere}
+.object-browser .ob-header .ob-close{flex:none}
+.object-browser .ob-filters>*{flex-shrink:0}
+.object-browser.ob-mobile-mode{
+ width:calc(100% - 16px);height:calc(100dvh - 16px);max-width:calc(100% - 16px);max-height:calc(100dvh - 16px);
+ padding:10px;padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(10px,env(safe-area-inset-bottom));
+}
+.object-browser.ob-mobile-mode[open]{gap:8px}
+.object-browser.ob-mobile-mode>.ob-header,.object-browser.ob-mobile-mode>.ob-tools,
+.object-browser.ob-mobile-mode>.ob-origin,.object-browser.ob-mobile-mode>.ob-status{flex:none}
+.object-browser.ob-mobile-mode .ob-header h2{font-size:19px;margin:0}
+.object-browser.ob-mobile-mode .ob-tools{gap:6px}
+.object-browser.ob-mobile-mode .ob-tools>input{min-width:130px}
+.object-browser.ob-mobile-mode .ob-mobile-view-toggle{display:block;flex:none;width:100%;min-height:42px;text-align:left}
+.object-browser.ob-mobile-mode .ob-mobile-view-toggle[hidden]{display:none}
+.object-browser.ob-mobile-mode .ob-layout{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0;flex:1 1 0;min-height:0;overflow:hidden}
+.object-browser.ob-mobile-mode .ob-filters,.object-browser.ob-mobile-mode .ob-results{grid-column:1;grid-row:1;width:100%;height:100%;max-height:none;min-height:0;box-sizing:border-box;overflow:auto;scroll-padding:8px;padding:4px}
+.object-browser.ob-mobile-mode .ob-layout:not(.ob-show-filters) .ob-filters{display:none}
+.object-browser.ob-mobile-mode .ob-layout.ob-show-filters .ob-results{display:none}
+.object-browser.ob-mobile-mode .ob-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;align-items:start;gap:12px 10px}
+.object-browser.ob-mobile-mode .ob-filters>.ob-biomes,.object-browser.ob-mobile-mode .ob-filters>.ob-technogenicity{grid-column:1/-1}
+.object-browser.ob-mobile-mode .ob-technogenicity{display:flex;flex-direction:column;gap:10px}
+.object-browser.ob-mobile-mode .ob-control select,.object-browser.ob-mobile-mode .ob-control input{min-height:42px}
+.object-browser.ob-mobile-mode .ob-result-actions{flex-wrap:wrap}
+.object-browser.ob-mobile-mode .ob-result-actions>button{min-height:42px;overflow-wrap:anywhere}
+.object-browser.ob-mobile-mode .ob-active-filters{flex:none;flex-wrap:nowrap;max-height:none;overflow-x:auto;overflow-y:hidden;padding:3px 2px 5px;scroll-padding:4px}
+.object-browser.ob-mobile-mode .ob-active-filters:empty{display:none}
+.object-browser.ob-mobile-mode .ob-active-filters>.ob-filter-chip{flex:none;white-space:nowrap;min-height:30px}
+@media(max-height:500px){
+ .object-browser.ob-mobile-mode{padding:6px 10px}
+ .object-browser.ob-mobile-mode[open]{gap:5px}
+ .object-browser.ob-mobile-mode .ob-header h2{font-size:16px}
+ .object-browser.ob-mobile-mode .ob-header .ob-close{min-height:32px;padding:4px 9px}
+ .object-browser.ob-mobile-mode .ob-mobile-view-toggle{min-height:34px;padding:6px 8px}
+ .object-browser.ob-mobile-mode .ob-origin{font-size:10px}
+ .object-browser.ob-mobile-mode .ob-active-filters{padding:1px 2px 3px}
+}
+
+/* Task218: native keyboard controls retain an explicit dark OS colour scheme. */
+.object-browser{color-scheme:dark;background:linear-gradient(135deg,#132a38,#171c35 58%,#172b30);border-color:#658399;opacity:1;transform:translateY(0) scale(1);transition:opacity .16s ease,transform .16s ease;}
+.object-browser.ob-opening,.object-browser.ob-closing{opacity:0;transform:translateY(12px) scale(.985);}
+.object-browser.ob-closing{pointer-events:none;}
+.object-browser::backdrop{transition:background .16s ease;}
+.object-browser .ob-header{flex:0 0 auto;align-items:center;}
+html .object-browser .ob-header .ob-close{display:grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;max-width:44px;height:44px;min-height:44px;aspect-ratio:1;padding:0;line-height:1;font-size:26px;background:linear-gradient(145deg,#274253,#19283b);border-color:#6c8a9d;}
+.object-browser select{color-scheme:dark;background-color:#142a3d;color:#e2f2ff;}
+.object-browser select option,.object-browser select optgroup{background:#142538;color:#e2f2ff;}
+.object-browser select option:checked{background:#2c536b;color:#fff;}
+html .object-browser .ob-filter-chip{background:linear-gradient(130deg,#24493c,#23394e);border-color:#769a83;color:#e3f5d7;}
+.object-browser .ob-mobile-view-toggle{display:block;flex:none;width:100%;text-align:left;min-height:40px;color:#d9edff;background:linear-gradient(120deg,#243b52,#20373b);}
+.object-browser .ob-layout:not(.ob-show-filters){grid-template-columns:minmax(0,1fr);}
+.object-browser .ob-filters[hidden]{display:none!important;}
+.object-browser .ob-result{background:linear-gradient(120deg,#142b3a,#1d263f);border-color:#416375;}
+.object-browser .ob-group-head{background:linear-gradient(110deg,#234454,#2c2d49);}
+.object-browser .ob-group:nth-child(3n+2) .ob-group-head{background:linear-gradient(110deg,#303452,#1c3b46);}
+.object-browser .ob-group:nth-child(3n) .ob-group-head{background:linear-gradient(110deg,#3c342b,#243c42);}
+.object-browser.ob-mobile-mode .ob-layout.ob-show-filters .ob-results{display:none;}
+.object-browser.ob-mobile-mode .ob-layout:not(.ob-show-filters) .ob-results{display:block;}
+@media(max-height:500px){html .object-browser.ob-mobile-mode .ob-header .ob-close{width:40px;min-width:40px;max-width:40px;flex-basis:40px;height:40px;min-height:40px;padding:0;}}
+@media(prefers-reduced-motion:reduce){.object-browser,.object-browser::backdrop{transition:none;}}

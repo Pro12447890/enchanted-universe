@@ -7,17 +7,19 @@
  // одном блоке smooth_regolith (средняя текстура 132), «Кратерный» и «Каменный» — на своих,
  // но разница 132/138/143 на карте не видна. Из-за этого список биомов читался как «куча
  // одинаковых бассейнов, а часть почему-то цветная». Разводим серые оттенком по названию.
- const TINT={'enchanted_universe:regolithbasin':[130,130,131],'enchanted_universe:light_regolithbasin':[166,161,150],'enchanted_universe:cratered_regolithbasin':[118,120,130],'enchanted_universe:stone_regolith':[142,147,158],'enchanted_universe:pale_beige_regolithbasin':[223,209,182],'enchanted_universe:regolith_sea':[58,58,59]};
+ const TINT={'enchanted_universe:regolithbasin':[130,130,131],'enchanted_universe:light_regolithbasin':[164,164,164],'enchanted_universe:cratered_regolithbasin':[120,120,120],'enchanted_universe:stone_regolith':[145,145,145],'enchanted_universe:pale_beige_regolithbasin':[223,209,182],'enchanted_universe:regolith_sea':[58,58,59]};
  function material(id){const k=key(id),db=globalThis.EUBiomeMaterials?.biomes||{},base=db[k]||{color:[125,120,112],canopy:[102,121,82],water:[63,118,228],vegetation:false,wet:/ocean|river/.test(k),ice:/iced|ice_spikes|frozen|snow/.test(k),block:null},tint=TINT[k];return tint?{...base,color:tint}:base;}
  function life(p){
   if(!p||p.mystery||(p.category||p.type)==='gas_giant')return false;
   if(typeof p.life==='boolean')return p.life;
-  return (p.biomes||[]).some(id=>{const k=key(id).split(':')[1];if(k==='regolith_river'||/bare_|lifeless_|regolith|icy|iced|frozen|ice_spikes|oxidized|desert|badlands/.test(k))return false;return material(id).vegetation||/forest|grove|sprout|jungle|mushroom|meadow|plains|swamp|savanna|garden|ocean|river/.test(k);});
+  return (p.biomes||[]).some(id=>{const k=key(id).split(':')[1];if(k==='regolith_river'||/bare_|lifeless_|regolith|icy|iced|frozen|ice_spikes|oxidized|desert|badlands/.test(k))return false;return material(id).vegetation||/forest|grove|sprout|jungle|mushroom|meadow|plains|swamp|savanna|garden|ocean|river|taiga/.test(k);});
  }
  function fluid(p){
   const t=Number(p.temperatureC),a=p.archetype||'',composition=(p.composition||[]).join(',').toUpperCase();
   const explicit=String(p.surfaceFluid||p.liquid||'').toLowerCase();
-  if(explicit)for(const f of ['methane','ammonia','sulfur','lava','water'])if(explicit.includes(f))return f;
+  if(explicit)for(const f of ['mud_water','methane','ammonia','sulfur','lava','water'])if(explicit.includes(f))return f;
+  const authored=(p.biomes||[]).map(id=>material(id).surfaceFluid).filter(Boolean);
+  if(authored.length&&authored.every(f=>f===authored[0]))return authored[0];
   // Same ordered temperature windows as SpaceFluids.surfaceFluid in the mod.
   if(t>=-200&&t<=-100)return 'methane';
   if(t>-100&&t<=-25)return 'ammonia';

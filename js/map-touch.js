@@ -67,7 +67,9 @@
         const a = points.get(pair.ids[0]), b = points.get(pair.ids[1]), ctr = center();
         const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
         const distance = Math.max(8, Math.hypot(a.x - b.x, a.y - b.y));
-        const z = clamp(pair.zoom * distance / pair.distance, minZoom, maxZoom);
+        const lower = typeof minZoom === 'function' ? minZoom() : minZoom;
+        const upper = typeof maxZoom === 'function' ? maxZoom() : maxZoom;
+        const z = clamp(pair.zoom * distance / pair.distance, lower, upper);
         options.setCamera({ x: pair.world.x - (mid.x - ctr.x) / z, y: pair.world.y - (mid.y - ctr.y) / z, z });
       } else {
         if (!moving && tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= (inputType === 'mouse' ? 3 : 7)) return;

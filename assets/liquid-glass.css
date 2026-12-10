@@ -16,7 +16,7 @@
   box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 10px 32px rgba(0,5,18,.16);
 }
 .liquid-glass .bar {
-  background:linear-gradient(115deg,rgba(33,88,104,.18),rgba(44,64,124,.12) 55%,rgba(28,92,76,.16));
+  background:linear-gradient(90deg,rgba(33,88,104,.035),rgba(36,72,108,.055) 55%,rgba(28,92,76,.08));
   border-bottom:1px solid rgba(187,225,246,.07);
   -webkit-backdrop-filter:blur(7px) saturate(1.15);
   backdrop-filter:blur(7px) saturate(1.15);
@@ -100,8 +100,8 @@
 .loader-orbit { position:relative;width:90px;height:90px;margin:0 auto 30px; }
 .lo-frame { position:absolute;inset:0;border:1px solid #a1e6ff44;border-radius:50%;box-shadow:inset 0 0 30px #6f9ce01a;animation:eu-lo-frame 6.6s ease-in-out infinite; }
 .lo-plane { position:absolute;inset:0;animation-timing-function:linear;animation-iteration-count:infinite; }
-.lo-plane-a { animation-name:eu-lo-sway-a;animation-duration:2.9s;animation-timing-function:ease-in-out;animation-delay:-.9s; }
-.lo-plane-b { animation-name:eu-lo-sway-b;animation-duration:3.6s;animation-timing-function:ease-in-out;animation-delay:-2.1s; }
+.lo-plane-a { animation-name:eu-lo-plane-a;animation-duration:7.9s;animation-delay:-.9s; }
+.lo-plane-b { animation-name:eu-lo-plane-b;animation-duration:11.6s;animation-delay:-2.1s; }
 .lo-plane-c { animation-name:eu-lo-plane-cw;animation-duration:8s;animation-delay:-3s; }
 .lo-arc { position:absolute;left:50%;top:50%;translate:-50% -50%;border:1px solid;border-radius:50%;-webkit-mask-image:conic-gradient(from -30deg,#0000 0deg,#000 62deg,#000 232deg,#0000 300deg,#0000 360deg);mask-image:conic-gradient(from -30deg,#0000 0deg,#000 62deg,#000 232deg,#0000 300deg,#0000 360deg); }
 .lo-plane-a .lo-arc { width:130px;height:50px;border-color:#a8ccff; }
@@ -132,10 +132,10 @@
 .loader-meta { display:flex;align-items:center;justify-content:center;gap:9px;color:#99b0c6;font-size:10px;letter-spacing:.08em;text-transform:uppercase; }
 .loader-pulse { width:5px;height:5px;border-radius:50%;background:#a2ebd3;animation:eu-loader-pulse 1.2s ease-in-out infinite; }
 @keyframes eu-lo-plane-cw { to { transform:rotate(360deg); } }
-/* Плоскости эллипсов не крутятся целиком, а качаются — каждая в своём ритме и со своей
-   амплитудой, поэтому дуги никогда не склеиваются в одну вращающуюся фигуру. */
-@keyframes eu-lo-sway-a { 0%,100% { transform:rotate(-32deg); } 50% { transform:rotate(-4deg); } }
-@keyframes eu-lo-sway-b { 0%,100% { transform:rotate(18deg); } 50% { transform:rotate(46deg); } }
+/* Плоскости непрерывно вращаются в противоположных направлениях с разными
+   периодами; начальные наклоны сохраняют раздельный рисунок эллипсов. */
+@keyframes eu-lo-plane-a { from { transform:rotate(-32deg); } to { transform:rotate(328deg); } }
+@keyframes eu-lo-plane-b { from { transform:rotate(18deg); } to { transform:rotate(-342deg); } }
 @keyframes eu-lo-frame { 50% { opacity:.6;box-shadow:inset 0 0 22px #6f9ce012; } }
 @keyframes eu-lo-star { 50% { box-shadow:0 0 34px #73d8ffcc; } }
 /* Пружинный ход лун. Скорость не постоянна: сжатие, разгон, длинный выбег и лёгкий

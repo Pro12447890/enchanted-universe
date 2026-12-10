@@ -343,26 +343,24 @@
     let measuredPlanets=0,stellarCount=0;
     let planets = 0, nightTotal = 0;
     const bump = (map, key) => map.set(key, (map.get(key) || 0) + 1);
+    const planetsToCount=[];
     for (const sys of catalog.systems) {
       const components=sys.stellarHierarchy?.components||[{star:sys.star},...(sys.companion?[{star:sys.companion.star}]:[])];
       bump(multiplicity,String(components.length));
       for(const star of components){bump(stars,star.star);stellarCount++;}
-      for (const p of sys.planets) {
-        const n=Number(p.moons)||0;bump(moons,n===0?'0':n===1?'1':n<=4?'2-4':n<=9?'5-9':'10+');
-        if(p.category!=='gas_giant'&&p.archetype!=='mystery'&&Number.isFinite(p.temperatureC)){
-          const t=p.temperatureC;bump(temperatures,t< -100?'lt100':t<0?'minus':t<=50?'mild':t<=200?'hot':'veryhot');measuredPlanets++;
-        }
-        planets++;
-        bump(sky, bucketOfSky(p));
-        bump(cats, p.category || 'distant');
-        bump(atms, p.atmosphere || 'none');
-        if (p.archetype) bump(arch, p.archetype);
-        const cat = p.category || 'distant';
-        const row = night.get(cat) || { n: 0, total: 0 };
-        row.total++;
-        if (hasNightForest(p)) { row.n++; nightTotal++; }
-        night.set(cat, row);
+      planetsToCount.push(...sys.planets);
+    }
+    for(const record of catalog.compactHostPlanets?.planets||[])planetsToCount.push(record.body);
+    for(const host of catalog.compactHostPlanets?.hosts||[]){
+      if(host.ref?.type==='root'&&host.profile){bump(stars,host.profile.kind);stellarCount++;}
+    }
+    for (const p of planetsToCount) {
+      const n=Array.isArray(p.moonSpecs)?p.moonSpecs.length:Number(p.moons)||0;bump(moons,n===0?'0':n===1?'1':n<=4?'2-4':n<=9?'5-9':'10+');
+      if(p.category!=='gas_giant'&&p.archetype!=='mystery'&&Number.isFinite(p.temperatureC)){
+        const t=p.temperatureC;bump(temperatures,t< -100?'lt100':t<0?'minus':t<=50?'mild':t<=200?'hot':'veryhot');measuredPlanets++;
       }
+      planets++;bump(sky,bucketOfSky(p));bump(cats,p.category||'distant');bump(atms,p.atmosphere||'none');if(p.archetype)bump(arch,p.archetype);
+      const cat=p.category||'distant',row=night.get(cat)||{n:0,total:0};row.total++;if(hasNightForest(p)){row.n++;nightTotal++;}night.set(cat,row);
     }
     return { planets, systems: catalog.systems.length, nightTotal, sky, cats, atms, arch, night, multiplicity, stars, temperatures, moons, measuredPlanets, stellarCount };
   }
@@ -729,26 +727,92 @@
   const seedInput = document.getElementById('seed');
   const backLink = document.getElementById('back');
   let debounce = 0;
+  const pageQuery = new URL(location.href).searchParams;
+  let generationModel = EUCatalogHandoff.pageModel(pageQuery);
+  let smesharia = pageQuery.get('smesh') === '1';
+  let snapshotId = '';
+  let liveStatsId = ''; 
+  let generationRequest = 0;
+  let generationLoading = false;
+  let statusKind = '';
+  function paintCatalogStatus() {
+    const el = document.getElementById('catalogStatus');
+    if (!el) return;
+    const en = !I18N || I18N.current() === 'en';
+    el.hidden = !statusKind;
+    el.textContent = statusKind === 'error'
+      ? (en ? 'Catalog unavailable. Return to the map and import its JSON again.' : 'Каталог недоступен. Вернитесь на карту и импортируйте его JSON заново.')
+      : statusKind === 'loading'
+        ? (en ? 'Building catalog statistics…' : 'Построение статистики каталога…')
+        : statusKind === 'imported'
+          ? (en ? 'Statistics from the imported world. Changing the seed creates a procedural preview.' : 'Статистика импортированного мира. Изменение сида создаёт процедурный предпросмотр.') : '';
+  }
 
   function updateBackLink(seed) {
     if (!backLink) return;
-    backLink.href = 'index.html?seed=' + encodeURIComponent(seed.toString());
+    const query = new URLSearchParams({ seed: seed.toString(), model: generationModel, smesh: smesharia ? '1' : '0' });
+    if (snapshotId) query.set('snapshot', snapshotId);
+    backLink.href = 'index.html?' + query.toString();
   }
 
-  function applySeed(seed, opts) {
+  async function applySeed(seed, opts) {
     const syncInput = !opts || opts.syncInput !== false;
     const animate = !opts || opts.animate !== false;
     const s = BigInt.asIntN(64, BigInt(seed));
-    state.seed = s;
-    state.catalog = window.EUGenerator.generateCatalog(s, { smesharia: false });
-    state.stats = buildStats(state.catalog);
-    if (syncInput && seedInput) seedInput.value = s.toString();
-    const url = new URL(location.href);
-    url.searchParams.set('seed', s.toString());
-    try { history.replaceState(null, '', url); } catch (e) { /* file:// и приватный режим */ }
-    try { localStorage.setItem('eu_seed', s.toString()); } catch (e) { /* приватный режим */ }
-    updateBackLink(s);
-    refresh(animate);
+    const request = ++generationRequest;
+    generationLoading = true;
+    statusKind = 'loading'; paintCatalogStatus();
+    document.body.setAttribute('aria-busy', 'true');
+    try {
+      const requestedSnapshot = opts && opts.snapshotId;
+      const requestedLive = opts && opts.liveStatsId;
+      let live=null,next;
+      if(requestedLive){
+        try{live=EUStatsHandoff.load(requestedLive);}catch(error){if(pageQuery.get('requiresCatalog')==='1'&&!requestedSnapshot)throw error;}
+        if(live){next=live.catalog;if(String(next.worldSeed)!==s.toString())throw new Error('live-statistics-seed-mismatch');}
+      }
+      if(!next && requestedSnapshot) {
+        const raw = EUCatalogHandoff.load(requestedSnapshot);
+        EUOrbits.validateServerCatalog(raw);
+        next = EUOrbits.adaptServerCatalog(raw);
+        if (BigInt(next.worldSeed) !== s || (!next.systems.length && next.compactHostPlanets === undefined)) throw new Error('catalog-snapshot-mismatch');
+      } else if(!next) next = await window.EUGenerator.generateCatalog(s, { smesharia, generationModel });
+      if (request !== generationRequest) return false;
+      const stats = buildStats(next);
+      snapshotId = live?.metadata?.snapshotId || requestedSnapshot || '';
+      liveStatsId = requestedLive || '';
+      generationModel = live?.metadata?.model || next.generationModel || generationModel;
+      if(live)smesharia=!!live.metadata?.smesharia;else if (requestedSnapshot) smesharia = !!EUCatalogHandoff.load(requestedSnapshot).smesharia;
+      state.seed = s;
+      state.catalog = next;
+      state.stats = stats;
+      statusKind = next.imported || snapshotId ? 'imported' : ''; paintCatalogStatus();
+      if (syncInput && seedInput) seedInput.value = s.toString();
+      if (seedInput) seedInput.classList.remove('bad');
+      const url = new URL(location.href);
+      url.searchParams.set('seed', s.toString());
+      url.searchParams.set('model', generationModel);
+      url.searchParams.set('smesh', smesharia ? '1' : '0');
+      if (snapshotId) url.searchParams.set('snapshot', snapshotId); else url.searchParams.delete('snapshot');
+      if(liveStatsId)url.searchParams.set('liveStats',liveStatsId);else url.searchParams.delete('liveStats');
+      try { history.replaceState(null, '', url); } catch (e) { /* file:// и приватный режим */ }
+      try { localStorage.setItem('eu_seed', s.toString()); } catch (e) { /* приватный режим */ }
+      updateBackLink(s);
+      refresh(animate);
+      return true;
+    } catch (error) {
+      if (request === generationRequest) {
+        if (seedInput) seedInput.classList.add('bad');
+        statusKind = 'error'; paintCatalogStatus();
+        console.error('Не удалось построить статистику каталога', error);
+      }
+      return false;
+    } finally {
+      if (request === generationRequest) {
+        generationLoading = false;
+        document.body.removeAttribute('aria-busy');
+      }
+    }
   }
 
   function submitTyped() {
@@ -779,6 +843,7 @@
   if (randomBtn) randomBtn.addEventListener('click', () => applySeed(randomSeed(), { animate: true, syncInput: true }));
 
   window.addEventListener('eu-lang', () => {
+    paintCatalogStatus();
     // Событие приходит и до первой генерации — тогда пересобирать нечего.
     if (!state.catalog || !state.stats) return;
     state.stats = buildStats(state.catalog);
@@ -798,13 +863,20 @@
     try { initial = parseSeed(localStorage.getItem('eu_seed') || ''); } catch (e) { initial = null; }
   }
   if (initial === null) initial = randomSeed();
-  applySeed(initial, { animate: true, syncInput: true });
+  const initialSnapshotId = pageQuery.get('snapshot');
+  if (initialSnapshotId) {
+    const backQuery = new URLSearchParams(pageQuery);
+    if (backLink) backLink.href = 'index.html?' + backQuery;
+  }
+  applySeed(initial, { animate: true, syncInput: true, snapshotId: initialSnapshotId, liveStatsId: pageQuery.get('liveStats') });
 
   /* Маленький отладочный API — им же пользуюсь в проверках. */
   window.EUCharts = {
     seed: () => (state.seed == null ? null : state.seed.toString()),
+    loading: () => generationLoading,
     state: () => {
       const st = state.stats;
+      if (!st) return null;
       const top = {};
       const arch = Array.from(st.arch.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
       for (const [k, v] of arch) top[k] = v;
@@ -814,14 +886,14 @@
       for (const [k, v] of st.sky) sky[k] = v;
       for (const [k, v] of st.cats) cats[k] = v;
       for (const [k, v] of st.atms) atms[k] = v;
-      return { seed: state.seed.toString(), planets: st.planets, systems: st.systems,
+      return { seed: state.seed.toString(), generationModel, imported: !!state.catalog?.imported || !!snapshotId, planets: st.planets, systems: st.systems,
         nightTotal: st.nightTotal, sky: sky, cats: cats, atms: atms, arch: top, night: night, multiplicity:Object.fromEntries(st.multiplicity),stars:Object.fromEntries(st.stars),temperatures:Object.fromEntries(st.temperatures),moons:Object.fromEntries(st.moons),measuredPlanets:st.measuredPlanets,stellarCount:st.stellarCount };
     },
-    setSeed: (value) => {
+    catalog: () => state.catalog ? JSON.parse(JSON.stringify(state.catalog)) : null,
+    setSeed: async (value) => {
       const s = parseSeed(String(value));
       if (s === null) return false;
-      applySeed(s, { animate: true, syncInput: false });
-      return true;
+      return applySeed(s, { animate: true, syncInput: false });
     },
     skyRgbOf: (planet) => skyRgb(planet),
     bucketOf: (planet) => bucketOfSky(planet)

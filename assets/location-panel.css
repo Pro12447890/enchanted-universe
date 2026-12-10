@@ -1,0 +1,76 @@
+/* Standalone website location card. Scoped to avoid changing existing app UI. */
+.eu-location-panel {
+  box-sizing: border-box;
+  display: grid;
+  gap: 14px;
+  width: min(100%, 390px);
+  padding: 18px;
+  color: #dce9e6;
+  background: linear-gradient(145deg, rgba(20, 42, 40, .96), rgba(17, 27, 45, .97));
+  border: 1px solid #52746a;
+  border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(2, 8, 17, .38), inset 0 1px rgba(255, 255, 255, .06);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.eu-location-panel *,
+.eu-location-panel *::before,
+.eu-location-panel *::after { box-sizing: border-box; }
+.eu-location-panel__header { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.eu-location-panel__header h2 { margin: 0; color: #e5f1d7; font-size: 18px; font-weight: 650; letter-spacing: .015em; }
+.eu-location-panel__flag { display: grid; flex: none; width: 34px; height: 34px; place-items: center; color: #bce48f; background: #253a2d; border: 1px solid #567452; border-radius: 11px; }
+.eu-location-panel__flag svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.eu-location-panel__nearest { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 10px; min-width: 0; padding: 12px 13px; background: rgba(6, 15, 26, .38); border: 1px solid rgba(108, 139, 128, .34); border-radius: 12px; }
+.eu-location-panel__label { grid-column: 1 / -1; color: #9bb7ae; font-size: 11px; letter-spacing: .045em; text-transform: uppercase; }
+.eu-location-panel__name { min-width: 0; overflow-wrap: anywhere; color: #e3efe6; font-size: 15px; font-weight: 600; }
+.eu-location-panel__distance { flex: none; color: #b7c8c3; font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+.eu-location-panel__actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 9px; }
+.eu-location-panel__actions button { min-width: 0; min-height: 42px; padding: 9px 12px; border: 1px solid #526e65; border-radius: 11px; color: #d9e8e0; background: #172b31; font: inherit; font-weight: 600; cursor: pointer; transition: background-color .14s ease, border-color .14s ease, transform .14s ease; }
+.eu-location-panel__actions button:hover:not(:disabled) { border-color: #a4d27b; background: #234335; }
+.eu-location-panel__actions button:active:not(:disabled) { transform: translateY(1px); }
+.eu-location-panel__actions button:focus-visible { outline: 2px solid #c8f49f; outline-offset: 2px; }
+.eu-location-panel__actions button:disabled { cursor: default; opacity: .45; }
+.eu-location-panel__pick[aria-pressed="true"] { color: #f1f8df; border-color: #9dbb62; background: #3a512c; }
+.eu-location-panel__actions .eu-location-panel__copy { color: #132319; border-color: #a1d77c; background: #95d36e; }
+.eu-location-panel__actions .eu-location-panel__copy:hover:not(:disabled) { color: #102016; border-color: #c4ef9d; background: #adeb82; }
+.eu-location-panel__status { min-height: 1.3em; margin: -5px 1px 0; color: #9eb2ad; font-size: 11px; }
+.eu-location-panel__path { display: block; max-width: 100%; overflow-wrap: anywhere; padding: 9px 10px; color: #c8ded3; background: rgba(4, 12, 20, .55); border: 1px solid rgba(108, 139, 128, .3); border-radius: 9px; font: 11px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; user-select: text; }
+.eu-location-panel__path[hidden] { display: none; }
+@media (max-width: 380px) {
+  .eu-location-panel { gap: 11px; padding: 14px; }
+  .eu-location-panel__actions { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eu-location-panel__actions button { transition: none; }
+}
+
+/* Кнопка переносится существующим mobile-ui вместе с остальными узлами. */
+.eu-location-toggle{position:fixed;left:14px;bottom:14px;z-index:12;width:40px;height:40px;padding:8px;border:1px solid #567452;border-radius:10px;background:#142a26;color:#c8e4a6;cursor:pointer}
+.eu-location-toggle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.eu-location-toggle:focus-visible,.eu-location-panel button:focus-visible{outline:2px solid #c8f49f;outline-offset:2px}
+.eu-location-host{position:fixed;left:14px;bottom:62px;z-index:22;width:min(390px,calc(100vw - 28px));max-height:calc(100dvh - 100px);overflow:auto;overscroll-behavior:contain}
+.eu-location-host[hidden]{display:none}
+.eu-location-panel__preview-frame{display:grid;place-items:center;min-height:96px;border:1px solid #426557;border-radius:14px;background:#091a20}
+.eu-location-panel__preview{width:80px;height:80px;border-radius:50%}
+.eu-location-panel__flag{padding:6px;cursor:pointer}
+.eu-location-panel__path-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.eu-location-panel__path-input{min-width:0;width:100%;padding:10px 8px;border:1px solid #526e65;border-radius:9px;color:#d9e8e0;background:#0b1c25;font:12px ui-monospace,Consolas,monospace}
+.eu-location-panel__open{padding:9px 12px;border:1px solid #526e65;border-radius:9px;color:#d9e8e0;background:#172b31;cursor:pointer}
+.eu-location-panel__open:disabled{opacity:.45;cursor:default}
+.eu-location-panel__actions{display:flex;flex-wrap:wrap;order:7}
+.eu-location-panel__actions button{flex:1 1 120px}
+.eu-location-panel__actions .eu-location-panel__copy{order:3;flex-basis:100%}
+.eu-location-panel__path-controls{order:4}
+.eu-location-panel__status{order:5}
+.eu-location-panel__path{order:6}
+.mobile-map-ui .mobileHeaderActions .eu-location-toggle{position:static;left:auto;bottom:auto;flex:0 0 38px;width:38px;height:44px}
+.mobile-map-ui .eu-location-host{top:70px;bottom:auto;left:10px;width:calc(100vw - 20px);max-height:calc(100dvh - 140px)}
+.mobile-map-ui .eu-location-panel{width:100%}
+
+/* Локальные закладки принадлежат той же карточке выбранной локации. */
+.eu-bookmarks{order:8;min-width:0;border-top:1px solid #426557;padding-top:12px;display:grid;gap:10px}
+.eu-bookmarks h3{margin:0;font-size:15px}.eu-bookmarks>button{min-height:44px;white-space:normal;padding:9px}
+.eu-bookmarks__list{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:280px;overflow:auto;overscroll-behavior:contain}
+.eu-bookmarks__row{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;border:1px solid #426557;border-radius:10px;background:#081923}
+.eu-bookmarks__name,.eu-bookmarks__path{grid-column:1/-1;overflow-wrap:anywhere;min-width:0}
+.eu-bookmarks__path{font-size:10px;line-height:1.5;color:#b9d7d3}.eu-bookmarks__row button{min-width:0;min-height:44px;padding:8px;white-space:normal}
+.eu-bookmarks__status{margin:0;color:#b9d7d3;font-size:12px;min-height:1.4em}.eu-bookmarks>p{margin:0;font-size:12px}

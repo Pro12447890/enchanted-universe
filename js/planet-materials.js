@@ -21,12 +21,13 @@
   let m=models.get(p);if(m)return m;
   const key=[p.id||'',p.seed||'',p.category||p.type||'',p.archetype||'',p.temperatureC,(p.biomes||[]).join(','),p.surfaceFluid||'',p.orbitAu,p.hostLuminosity].join('|');
   const r=rng(key+'|'+session),facts=EUSurfaceFacts,biomes=(p.biomes||[]).map(id=>({id,...facts.material(id)})),wet=biomes.filter(b=>b.wet),dry=biomes.filter(b=>!b.wet),phase=facts.fluid(p),climate=facts.climate(p);
+  const coverageKnown=!biomes.some(b=>b.coverageKnown===false);
   const share=wet.length/Math.max(1,biomes.length);let liquid=phase&&share>0?clamp(share+(r()-.5)*.24):0;
   if(phase==='sulfur'&&share===0)liquid=.1+.05*r();
   if(share===1&&phase)liquid=clamp(liquid,.85,1);
   const defaultLand={id:'rock',color:[123,119,113],canopy:[102,120,83],vegetation:false,ice:false};
   const provinces=[];for(let i=0,n=Math.max(15,Math.min(48,(dry.length||1)*5));i<n;i++){const biome=dry[i%Math.max(1,dry.length)]||defaultLand,id=String(biome.id||''),snowy=/snow|frozen|icy|iced|ice_spikes|jagged_peaks/.test(id),warm=/jungle|savanna|mangrove|swamp|warm_ocean|lukewarm/.test(id);let y=1-2*(i+.5)/n;if(snowy)y=Math.sign(y||((i&1)?1:-1))*(.58+.38*Math.abs(y));else if(warm)y=Math.sign(y||((i&1)?1:-1))*(.18+.34*Math.abs(y));const a=i*2.399963+r()*.5,rad=Math.sqrt(Math.max(0,1-y*y));provinces.push({x:Math.cos(a)*rad,y,z:Math.sin(a)*rad,biome});}
-  m={key,seed:String(p.seed),perm:perm(key+'|'+session),biomes,dry,wet,provinces,fluid:phase,water:liquid>0,waterFrac:liquid,landThreshold:liquid,life:facts.life(p),cold:climate.cold,snow:climate.snow,frequency:2.8+r()*3.1,warp:.28+r()*.48,rotation:r()*Math.PI*2,base:[123,119,113],ready:false};
+  m={key,seed:String(p.seed),perm:perm(key+'|'+session),biomes,dry,wet,provinces,fluid:phase,coverageKnown,water:coverageKnown&&liquid>0,waterFrac:coverageKnown?liquid:null,landThreshold:liquid,life:facts.life(p),cold:climate.cold,snow:coverageKnown?climate.snow:0,frequency:2.8+r()*3.1,warp:.28+r()*.48,rotation:r()*Math.PI*2,base:[123,119,113],ready:false};
   let color=phase==='water'?blend([17,56,153],[72,162,207],climate.cold):(EUBiomeMaterials.fluids[phase]||[43,90,138]);
   if(phase==='water'&&wet.length){const b=wet.reduce((sum,b)=>sum.map((v,i)=>v+b.water[i]),[0,0,0]).map(v=>v/wet.length);color=blend(color,b,.18);}
   m.liquidColor=color;m.base=(dry.length?dry:biomes).reduce((sum,b)=>sum.map((v,i)=>v+b.color[i]),[0,0,0]).map(v=>v/Math.max(1,(dry.length?dry:biomes).length));
@@ -71,8 +72,19 @@
  function draw(ctx,x,y,r,p,m=model(p),width=innerWidth,height=innerHeight){
   let alpha=transition(r,width,height);if(!visible(x,y,r,width,height)){promo(ctx,x,y,r,m);return;}
   let tex=cache.get(m.key);if(alpha>0&&!tex&&!m.failed){EUTextureBakes.enqueue(m.key,()=>bakeSteps(p,m),result=>{cache.set(m.key,result);birth.set(m.key,performance.now());},()=>{m.failed=true;});}
-  if(tex)alpha*=smooth(0,900,performance.now()-(birth.get(m.key)||0));if(alpha<1)promo(ctx,x,y,r,m);if(alpha<=0||!tex)return;
-  ctx.save();ctx.globalAlpha*=alpha;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(tex,x-r,y-r,r*2,r*2);ctx.restore();
+  if(tex)alpha*=smooth(0,900,performance.now()-(birth.get(m.key)||0));if(alpha<1)promo(ctx,x,y,r,m);if(!tex){promo(ctx,x,y,r,m);return;}if(alpha<=0)return;
+  ctx.save();ctx.globalAlpha*=alpha;ctx.imageSmoothingEnabled=false;ctx.drawImage(tex,x-r,y-r,r*2,r*2);ctx.restore();
  }
- const api={model,bake,bakeSteps,draw,landAt,transition,cache,session,elevation,materialMask:p=>masks.get(p)};if(typeof window!=='undefined')window.EUPlanetMaterials=api;if(typeof module!=='undefined')module.exports=api;
+ // 3D-предпросмотр использует тот же материал в декартовых направлениях сферы.
+ // Подготовка остаётся порционной; широта/долгота и UV здесь не используются.
+ function directionSampler(p){
+  const m=model(p);
+  return {prepare:()=>prepareSteps(m),sample(x,y,z){
+   const length=Math.hypot(x,y,z);if(!(length>0)||!Number.isFinite(length))throw new Error('Invalid surface direction');
+   if(!m.ready)throw new Error('Surface is not prepared');
+   x/=length;y/=length;z/=length;
+   return colorAt(m,x,y,z,elevation(m,x,y,z));
+  }};
+ }
+ const api={model,bake,bakeSteps,draw,landAt,transition,cache,session,elevation,directionSampler,materialMask:p=>masks.get(p)};if(typeof window!=='undefined')window.EUPlanetMaterials=api;if(typeof module!=='undefined')module.exports=api;
 })();

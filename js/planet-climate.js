@@ -15,10 +15,15 @@
     const explicit = text.includes(':');
     const gas = Object.create(null);
     for (const raw of text.split(/[,;]/)) {
-      const pair = raw.trim().split(':');
-      const formula = pair[0].trim();
-      if (!formula) continue;
-      const amount = explicit ? (pair.length > 1 && pair[1].trim() ? Number(pair[1].trim()) : 0) : 1;
+      const entry = raw.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
+      const separator = entry.indexOf(':');
+      const formula = separator < 0 ? entry : entry.slice(0, separator);
+      if (!formula.trim()) continue;
+      const amountText = separator < 0 ? '' : entry.slice(separator + 1).replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
+      // Java-compatible decimal spellings; a bare JS radix literal such as 0x1 is not a gas amount.
+      const amount = explicit
+        ? (/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?[fFdD]?$/.test(amountText) ? Number(amountText.replace(/[fFdD]$/, '')) : 0)
+        : 1;
       if (Number.isFinite(amount) && amount > 0) gas[formula] = (gas[formula] || 0) + amount;
     }
     if (!explicit) {

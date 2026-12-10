@@ -1,0 +1,16 @@
+.eu-planet3d { box-sizing:border-box;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:18px;border:1px solid #49647d;border-radius:22px;background:#0b1524;color:#dce9f5;font:14px/1.45 "Segoe UI",system-ui,sans-serif;box-shadow:0 20px 90px #0009; }
+.eu-planet3d::backdrop { background:#03070ecf; }
+.eu-planet3d-top { display:flex;align-items:center;gap:12px; }
+.eu-planet3d h2 { flex:1;margin:0;font-size:18px;overflow-wrap:anywhere;color:#e7d39b; }
+.eu-planet3d button { border:1px solid #456079;border-radius:10px;background:#172c40;color:#deebf7;min-height:40px;padding:7px 13px;font:inherit;cursor:pointer; }
+.eu-planet3d-top button { width:40px;font-size:23px;padding:0;flex:none; }
+.eu-planet3d button:focus-visible,.eu-planet3d-canvas:focus-visible { outline:2px solid #91d7ee;outline-offset:3px; }
+.eu-planet3d-canvas { display:block;width:min(100%,430px,52dvh);height:auto;aspect-ratio:1;margin:14px auto;background:radial-gradient(circle,#14253a88,transparent 70%);border-radius:50%;touch-action:none;cursor:grab;image-rendering:auto; }
+.eu-planet3d-canvas:active { cursor:grabbing; }
+.eu-planet3d-status { min-height:1.45em;margin:4px 0;text-align:center;color:#b3c7dc; }
+.eu-planet3d-controls { display:flex;gap:10px;justify-content:center;flex-wrap:wrap; }
+.eu-planet3d-controls[hidden] { display:none; }
+.eu-planet3d.is-projected .eu-planet3d-canvas { border-radius:12px;cursor:default;touch-action:auto;image-rendering:pixelated; }
+.eu-planet3d-note { color:#9db1c7;font-size:12px;margin:14px 0 0; }
+.eu-planet3d-open { align-self:flex-start;margin:7px 0;padding:7px 12px;border:1px solid #476a7e;border-radius:10px;background:#132a38;color:#c7e9f3;cursor:pointer; }
+@media(max-width:480px) { .eu-planet3d { padding:13px; } .eu-planet3d h2 { font-size:16px; } .eu-planet3d-controls button { flex:1; } }

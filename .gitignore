@@ -6,3 +6,20 @@ _check_*.js
 _audit_*/
 _shots/
 tmp/
+__pycache__/
+*.py[cod]
+# Local test certificates/private keys and generated QA evidence, never runtime assets.
+/tools/tests/**/tls/
+/tools/tests/**/runs/
+/tools/tests/**/run-*/
+/tools/tests/**/browser-*/
+/tools/tests/**/fix-*/
+/tools/tests/**/parity-run/
+/tools/tests/**/before/
+/tools/tests/**/resume-before/
+/tools/tests/**/classes/
+/tools/tests/**/*.png
+/tools/tests/**/*.log
+/tools/tests/**/*.pid
+/tools/tests/**/*.exit.txt
+/tools/tests/**/*.class

@@ -6,6 +6,7 @@ const NEW_POLICY=typeof window!=='undefined'?window.EUGenerationPolicy:require('
 const NEW_GALAXY=typeof window!=='undefined'?window.EUGalaxyDistribution:require('./galaxy-distribution.js');
 const EUBinaryPolicy=typeof window!=='undefined'?window.EUBinaryPolicy:require('./binary-policy.js');
 const EUHierarchy=typeof window!=='undefined'?window.EUHierarchy:require('./stellar-hierarchy.js');
+const PlanetaryV4=typeof window!=='undefined'?window.EUPlanetaryV4:require('./planetary-systems-v4.js');
 const MASK48 = (1n << 48n) - 1n;
 class JavaRandom {
   constructor(seed) { this.seed = (BigInt.asUintN(64, BigInt(seed)) ^ 0x5DEECE66Dn) & MASK48; }
@@ -89,7 +90,7 @@ function biomeTag(id) { return isWetBiome(id) ? 'wet' : 'dry'; }
 function wetCount(list) { return (list || []).filter(isWetBiome).length; }
 function isAquaria(planet) {
   const list = planet && planet.biomes || [];
-  if (planet?.generationModel === 'ClassicClimateV3') return EUHierarchy.isAquariaV3(planet.archetype, list);
+  if (['ClassicClimateV3','ClassicClimateV4'].includes(planet?.generationModel)) return EUHierarchy.isAquariaV3(planet.archetype, list);
   return list.length > 0 && wetCount(list) / list.length >= 2 / 3;
 }
 
@@ -266,15 +267,17 @@ function vegetated(id){const path=id.split(':').pop();if(!id.startsWith('minecra
 function oxygenFraction(comp){if(!comp.length)return 0;const explicit=comp.some(s=>s.includes(':'));let total=0,o2=0;for(const raw of comp){const [g,v]=raw.split(':'),f=explicit&&v!==undefined?Math.fround(Math.max(0,Number(v)||0)):Math.fround(1/comp.length);total=Math.fround(total+f);if(g.trim().toUpperCase()==='O2')o2=Math.fround(o2+f);}return total>0?Math.fround(o2/total):0;}
 function archetypeFrom(p){if(p.atmosphere==='none')return p.category==='distant'?'dwarf_planet':'airless';const gas=(p.composition||[]).join(',').toUpperCase();if(p.category==='gas_giant')return p.temperatureC>700?'hot_jupiter':gas.includes('CH4')&&p.temperatureC<-160?'ice_giant':'gas_giant';if(gas.includes('SO2')||gas.includes('H2S'))return 'sulfur';if(gas.includes('CH4')&&p.category==='cold_habitable')return 'moon_titan';if(p.category==='very_hot')return p.temperatureC>1000?'lava':'ultrahot';if(p.category==='hot')return gas.includes('CO2')?'mars_like':'desert';if(p.category==='cold_habitable')return p.temperatureC<-80?'ice':'snowball';if(p.category==='habitable')return gas.includes('O2')?'ocean':'hycean';if(p.category==='distant')return p.temperatureC<-150?'ice':'dwarf_planet';return 'desert';}
 
-function createPlanet(r,systemIndex,index,formal,star,worldSeed,previousOrbit=0,climate=false,total=0,systemSeed=0n,classicBiomes=false){
- let category=pickCategory(r,index),orbit=(CATEGORIES[category][0]+r.nextDouble()*(CATEGORIES[category][1]-CATEGORIES[category][0]))*Math.sqrt(Math.max(.01,Math.fround(STAR[star])));if(climate){const gas=NEW_GALAXY.gas(systemSeed,index,total,NEW_POLICY.normalizedOrbit(orbit,Math.fround(STAR[star])));if(gas)category='gas_giant';else if(category==='gas_giant')category=NEW_POLICY.normalizedOrbit(orbit,Math.fround(STAR[star]))>1.7?'distant':'habitable';}let temperature=temperatureFor(category,orbit,star);if(orbit<.2)temperature=Math.max(temperature,278.3*Math.max(.000001,Math.fround(STAR[star]))**.25/Math.sqrt(Math.max(.005,orbit))-273.15);
+function createPlanet(r,systemIndex,index,formal,star,worldSeed,previousOrbit=0,climate=false,total=0,systemSeed=0n,classicBiomes=false,slot=null,hierarchy=null){
+ let category=pickCategory(r,index),orbit=(CATEGORIES[category][0]+r.nextDouble()*(CATEGORIES[category][1]-CATEGORIES[category][0]))*Math.sqrt(Math.max(.01,Math.fround(STAR[star])));if(climate&&!slot){const gas=NEW_GALAXY.gas(systemSeed,index,total,NEW_POLICY.normalizedOrbit(orbit,Math.fround(STAR[star])));if(gas)category='gas_giant';else if(category==='gas_giant')category=NEW_POLICY.normalizedOrbit(orbit,Math.fround(STAR[star]))>1.7?'distant':'habitable';}if(slot){orbit=slot.orbitAu;category=slot.gas?'gas_giant':slot.dwarf?'distant':(PlanetaryV4.initialTemperature(hierarchy,slot)+30>350?'very_hot':PlanetaryV4.initialTemperature(hierarchy,slot)+30>100?'hot':PlanetaryV4.initialTemperature(hierarchy,slot)+30>30?'temperate':PlanetaryV4.initialTemperature(hierarchy,slot)+30>=-15?'habitable':PlanetaryV4.initialTemperature(hierarchy,slot)+30>=-60?'cold_habitable':'distant');}let temperature=slot?PlanetaryV4.initialTemperature(hierarchy,slot):temperatureFor(category,orbit,star);if(!slot&&orbit<.2)temperature=Math.max(temperature,278.3*Math.max(.000001,Math.fround(STAR[star]))**.25/Math.sqrt(Math.max(.005,orbit))-273.15);
  const pool=ARCH[category].slice();if(['temperate','habitable'].includes(category))pool.push('super_earth');let archetype=category==='gas_giant'?pickGas(r,temperature):pool[r.nextInt(pool.length)],atmosphere;
- if(archetype==='withered'){orbit=.80+r.nextDouble()*.10;category='temperate';atmosphere='thick';}else atmosphere=category==='gas_giant'?(['ice_giant','mini_neptune','gas_dwarf'].includes(archetype)?'medium':'thick'):pickAtmosphere(r,category);
- let diameter,gravity,comp;if(category==='gas_giant'){const[a,b,c,d]=GAS_BANDS[archetype],mass=logUniform(r,a,b);diameter=gasRadius(mass)*(c+r.nextDouble()*(d-c));gravity=clamp(mass/diameter**2,.2,400);comp=GAS_COMPOSITION[archetype].slice();}else{const rock=rockyRadius(r,category,archetype);diameter=rock.radius;gravity=rock.gravity;comp=composition(r,atmosphere,category);if(archetype==='withered')comp=['N2:0.70','CO2:0.18','SO2:0.08','AR:0.04'];}
- if(previousOrbit>0)orbit=Math.max(orbit,previousOrbit*1.34+.22);const baseRad=baseRadiation(r,category),gauss=.5+r.nextDouble()*44.5,radiation=clamp(baseRad*(1-{none:0,minimal:50,thin:75,moderate:90,medium:95,thick:99}[atmosphere]/100)*magneticFactor(gauss),0,1000);
- let moons=category==='gas_giant'?2+r.nextInt(5):r.nextInt(4);const rings=r.nextFloat()<(category==='gas_giant'?.55:.12);let biomeList=category==='gas_giant'?[]:biomes(r,category,atmosphere,archetype,comp);
+ if(slot){if(slot.gas)archetype=slot.gasArchetype;else if(slot.dwarf)archetype='dwarf_planet';else if(archetype==='circumbinary')archetype='rocky_thin';if(slot.gas&&EUHierarchy.mass(hierarchy,slot.hostId)*.008*332946.0487<95.2&&!['ice_giant','mini_neptune'].includes(archetype))archetype='gas_dwarf';}
+ if(slot?.dwarf)atmosphere='none';else if(archetype==='withered'){orbit=.80+r.nextDouble()*.10;category='temperate';atmosphere='thick';}else atmosphere=category==='gas_giant'?(['ice_giant','mini_neptune','gas_dwarf'].includes(archetype)?'medium':'thick'):pickAtmosphere(r,category);
+ let diameter,gravity,comp;if(category==='gas_giant'){const[a,b,c,d]=GAS_BANDS[archetype],upper=slot?Math.min(b,EUHierarchy.mass(hierarchy,slot.hostId)*.008*332946.0487):b,mass=logUniform(r,slot?Math.min(a,upper*.5):a,upper);diameter=gasRadius(mass)*(c+r.nextDouble()*(d-c));gravity=clamp(mass/diameter**2,.2,400);comp=GAS_COMPOSITION[archetype].slice();}else{const rock=slot?.dwarf?(()=>{const mass=logUniform(r,.0001,.04),radius=Math.max(.10,Math.max(.002,mass)**.28)*(.94+r.nextDouble()*.12);return{radius,gravity:clamp(mass/radius**2,.25,4)};})():rockyRadius(r,category,archetype);diameter=rock.radius;gravity=rock.gravity;comp=composition(r,atmosphere,category);if(archetype==='withered')comp=['N2:0.70','CO2:0.18','SO2:0.08','AR:0.04'];}
+ if(!slot&&previousOrbit>0)orbit=Math.max(orbit,previousOrbit*1.34+.22);if(slot)orbit=slot.orbitAu;const baseRad=baseRadiation(r,category),gauss=.5+r.nextDouble()*44.5,radiation=clamp(baseRad*(1-{none:0,minimal:50,thin:75,moderate:90,medium:95,thick:99}[atmosphere]/100)*magneticFactor(gauss),0,1000);
+ let moons=category==='gas_giant'?2+r.nextInt(slot?9:5):r.nextInt(slot?.dwarf?2:4);const rings=r.nextFloat()<(category==='gas_giant'?.55:.12);let biomeList=category==='gas_giant'?[]:biomes(r,category,atmosphere,archetype,comp);
  if(category!=='gas_giant'&&!biomeList.length)biomeList=['enchanted_universe:cratered_regolithbasin'];
- if(category==='distant'&&orbit>1.8&&['red_dwarf','brown_dwarf','magnetar'].includes(star)){const h=BigInt.asIntN(64,worldSeed^BigInt(systemIndex)*0x9e3779b97f4a7c15n^BigInt(index)*0xbf58476d1ce4e5b9n^0x4e49474854n);if((h&3n)===0n)biomeList=['enchanted_universe:night_forest'];}
+   // The night-forest biome is a life-bearing visual override; never place it on a V4 airless world.
+  if((!slot||atmosphere!=='none')&&category==='distant'&&orbit>1.8&&['red_dwarf','brown_dwarf','magnetar'].includes(star)){const h=BigInt.asIntN(64,worldSeed^BigInt(systemIndex)*0x9e3779b97f4a7c15n^BigInt(index)*0xbf58476d1ce4e5b9n^0x4e49474854n);if((h&3n)===0n)biomeList=['enchanted_universe:night_forest'];}
  if(isAquaria({biomes:biomeList}))archetype='ocean';const desig=designation(formal,index),nameTag=BigInt.asIntN(64,worldSeed^BigInt(systemIndex)*0x9e3779b97f4a7c15n^BigInt(index)*0xbf58476d1ce4e5b9n);let suffix=BigInt.asUintN(64,nameTag).toString(36).padStart(3,'0');const name=systemName(r)+'-'+suffix.slice(-3),id='enchanted_universe:planet_'+BigInt.asUintN(64,worldSeed).toString(16)+'_'+systemIndex+'_'+index;
  if(archetype==='brown_dwarf'){r.nextFloat();} // Same palette brightness RNG consumption as the game's current new-catalog path.
  const seed=r.nextLong().toString();if(category==='habitable'&&atmosphere!=='none'&&oxygenFraction(comp)>=.10&&visualUnit(seed+'|taiga')<.4){const taiga=['taiga','old_growth_pine_taiga','old_growth_spruce_taiga'][Math.floor(visualUnit(seed+'|taiga-kind')*3)];if(!biomeList.includes('minecraft:'+taiga))biomeList.push('minecraft:'+taiga);}
@@ -484,7 +487,8 @@ function companionFor(r, formal, star) {
    функция отрабатывает как раньше, в одну очередь. */
 async function generateCatalog(worldSeed, options = {}) {
   const report=typeof options.onProgress==='function'?options.onProgress:null;
-  const generationModel=options.generationModel||'ClassicClimateV3',climate=generationModel!=='Classic',physics=['ClassicClimateV2','ClassicClimateV3'].includes(generationModel),hierarchical=generationModel==='ClassicClimateV3';
+  const generationModel=options.generationModel||'ClassicClimateV4',climate=generationModel!=='Classic',physics=['ClassicClimateV2','ClassicClimateV3','ClassicClimateV4'].includes(generationModel),hierarchical=['ClassicClimateV3','ClassicClimateV4'].includes(generationModel),rich=generationModel==='ClassicClimateV4';
+  if(!['Classic','ClassicClimateV1','ClassicClimateV2','ClassicClimateV3','ClassicClimateV4'].includes(generationModel))throw new Error('Unknown generation model: '+generationModel);
   worldSeed = BigInt.asIntN(64, BigInt(worldSeed));
   const systems=[solarSystem(worldSeed),...demos(worldSeed)];
   for(const p of systems[0].planets)p.archetype=archetypeFrom(p);
@@ -494,12 +498,12 @@ async function generateCatalog(worldSeed, options = {}) {
   const betel = systems.find(x => x.formalName === 'Betelgeuse');
   if(betel){betel.companion={star:hierarchical?'white_blue_dwarf':'white_dwarf',name:'Сиварха',orbitAu:hierarchical?8.8:4,kind:'giant_white_dwarf',real:true};if(hierarchical){betel.stellarHierarchy=EUHierarchy.betelgeuse();betel.distanceLy=548;const previous=new Map;for(let pi=0;pi<betel.planets.length;pi++){const body=betel.planets[pi],a=EUHierarchy.choose(betel.stellarHierarchy,body.seed,pi,betel.planets.length,previous);EUHierarchy.adjust(body,a,betel.stellarHierarchy,moonSpecs);}}else if(physics){const e=EUBinaryPolicy.eccentricity('enchanted_universe:system_demo_betelgeuse'),m1=EUBinaryPolicy.mass('red_supergiant'),m2=EUBinaryPolicy.mass('white_dwarf'),sMax=EUBinaryPolicy.safeS(4,e,m1,m2),pMin=EUBinaryPolicy.safeP(4,e,m1,m2),inner=betel.planets[0],outer=betel.planets[1];inner.orbitAu=Math.min(inner.orbitAu,sMax*.9);inner.orbitHost='primary';inner.generationModel='ClassicClimateV2';outer.orbitAu=Math.max(outer.orbitAu,pMin);outer.orbitHost='barycenter';outer.generationModel='ClassicClimateV2';for(const body of [inner,outer]){const effective=EUBinaryPolicy.effectiveLuminosity(body.orbitHost,body.orbitAu,4,Math.fround(STAR.red_supergiant),Math.fround(STAR.white_dwarf));body.biomes=NEW_POLICY.biomes(body.seed,body.category,body.atmosphere,body.orbitAu,effective,body.biomes);body.moons=NEW_POLICY.moons(body.seed,body.moons,body.category==='gas_giant',body.orbitAu,effective);body.customMoons=moonSpecs({...body,customMoons:null});}}}
   if (options && options.smesharia) systems.push(...smeshariaSystems(worldSeed));
-  const systemCount=climate?NEW_GALAXY.COUNT:96,starDeck=climate?NEW_GALAXY.deck(worldSeed,systemCount):[];
+  const systemCount=hierarchical?NEW_GALAXY.COUNT:climate?NEW_GALAXY.LEGACY_COUNT:96,starDeck=climate?NEW_GALAXY.deck(worldSeed,systemCount):[];
   if(report)await report(.05);
   for (let i = 0; i < systemCount; i++) {
     const systemSeed = mix(worldSeed, i);
     const r = new MinecraftRandom(systemSeed);
-    const jitter=r.nextDouble(),distance=hierarchical?NEW_GALAXY.distance(worldSeed,i,jitter):physics?NEW_GALAXY.distanceV2(i,jitter):climate?NEW_GALAXY.distance(worldSeed,i,jitter):4+i*3.15+jitter*.8;
+    const jitter=r.nextDouble(),distance=hierarchical?NEW_GALAXY.distanceV3(i,jitter):physics?NEW_GALAXY.distanceV2(i,jitter):climate?NEW_GALAXY.distance(worldSeed,i,jitter):4+i*3.15+jitter*.8;
     const rolled=pickStar(r),star=climate?starDeck[i]:rolled;
     // Порядок как в Java SpaceGenerator.generate(): компаньон тянется ДО имён,
     // а его орбита — уже после планет. Иначе имена систем и планеты в системах
@@ -512,7 +516,8 @@ async function generateCatalog(worldSeed, options = {}) {
     if(companion&&physics)companion.orbitAu=1.5+r.nextDouble()*4.5;
     const planets=[];let previousOrbit=0;
     let stellarHierarchy=null;
-    if(hierarchical){stellarHierarchy=EUHierarchy.generate(worldSeed,i,'enchanted_universe:system_'+i,name,star);const previous=new Map;for(let pi=0;pi<planetCount;pi++){const body=createPlanet(r,i,pi,formal,star,worldSeed,previousOrbit,climate,planetCount,systemSeed,true),a=EUHierarchy.choose(stellarHierarchy,body.seed,pi,planetCount,previous);EUHierarchy.adjust(body,a,stellarHierarchy,moonSpecs);planets.push(body);previousOrbit=Math.max(previousOrbit,body.orbitAu);}}
+    if(rich){stellarHierarchy=EUHierarchy.generate(worldSeed,i,'enchanted_universe:system_'+i,name,star);const slots=PlanetaryV4.plan(String(systemSeed),stellarHierarchy),bases=slots.map((slot,pi)=>createPlanet(r,i,pi,formal,star,worldSeed,0,true,slots.length,systemSeed,true,slot,stellarHierarchy)),packed=PlanetaryV4.pack(stellarHierarchy,bases,slots);for(let pi=0;pi<packed.bodies.length;pi++){const body=packed.bodies[pi],orbit=packed.orbits[pi];EUHierarchy.adjust(body,orbit,stellarHierarchy,moonSpecs,generationModel,PlanetaryV4.elements(body.seed,orbit,packed.slots[pi]));planets.push(body);}}
+    else if(hierarchical){stellarHierarchy=EUHierarchy.generate(worldSeed,i,'enchanted_universe:system_'+i,name,star);const previous=new Map,bases=[],nominal=[];for(let pi=0;pi<planetCount;pi++){const body=createPlanet(r,i,pi,formal,star,worldSeed,previousOrbit,climate,planetCount,systemSeed,true),a=EUHierarchy.choose(stellarHierarchy,body.seed,pi,planetCount,previous);bases.push(body);nominal.push(a);previousOrbit=Math.max(previousOrbit,a.orbitAu);}const stable=EUHierarchy.stabilize(stellarHierarchy,bases,nominal);for(let pi=0;pi<planetCount;pi++){EUHierarchy.adjust(bases[pi],stable[pi],stellarHierarchy,moonSpecs);planets.push(bases[pi]);}}
     else if(physics&&companion){const m1=EUBinaryPolicy.mass(star),m2=EUBinaryPolicy.mass(companion.star),e=EUBinaryPolicy.eccentricity('enchanted_universe:system_'+i),primaryLimit=EUBinaryPolicy.safeS(companion.orbitAu,e,m1,m2),secondaryLimit=EUBinaryPolicy.safeS(companion.orbitAu,e,m2,m1),circumbinaryMin=EUBinaryPolicy.safeP(companion.orbitAu,e,m1,m2);let previousPrimary=0,previousSecondary=0,previousBary=0;
      for(let pi=0;pi<planetCount;pi++){const body=createPlanet(r,i,pi,formal,star,worldSeed,previousOrbit,climate,planetCount,systemSeed);let host,orbit;const pType=body.orbitAu>=circumbinaryMin*.78||(pi===planetCount-1&&planetCount>=4);if(pType){host='barycenter';orbit=Math.max(circumbinaryMin,body.orbitAu,previousBary>0?previousBary*1.34+.22:0);previousBary=orbit;}else{const secondary=EUBinaryPolicy.comparable(m1,m2)&&(pi&1)===1,limit=secondary?secondaryLimit:primaryLimit,previous=secondary?previousSecondary:previousPrimary,raw=Math.max(.06,Math.min(body.orbitAu,limit*.92));host=secondary?'secondary':'primary';orbit=previous>0?Math.max(raw,previous*1.34+.08):raw;if(orbit>limit){host='barycenter';orbit=Math.max(circumbinaryMin,previousBary>0?previousBary*1.34+.22:circumbinaryMin);previousBary=orbit;}else if(secondary)previousSecondary=orbit;else previousPrimary=orbit;}
       const l1=Math.fround(STAR[star]),l2=Math.fround(STAR[companion.star]),effective=EUBinaryPolicy.effectiveLuminosity(host,orbit,companion.orbitAu,l1,l2);body.orbitAu=orbit;body.orbitHost=host;body.generationModel='ClassicClimateV2';body.hostLuminosity=effective;body.biomes=NEW_POLICY.biomes(body.seed,body.category,body.atmosphere,orbit,effective,body.biomes);body.moons=NEW_POLICY.moons(body.seed,body.moons,body.category==='gas_giant',orbit,effective);body.customMoons=moonSpecs({...body,customMoons:null});planets.push(body);previousOrbit=Math.max(previousOrbit,orbit);}
@@ -527,12 +532,36 @@ async function generateCatalog(worldSeed, options = {}) {
     if (!String(s.name).startsWith('PSR-')) s.name = 'PSR-' + s.name;
     if (!String(s.formalName).startsWith('PSR-')) s.formalName = 'PSR-' + s.formalName;
   }
-  for(const system of systems){system.generationModel=generationModel;if(hierarchical&&!system.stellarHierarchy)system.stellarHierarchy={components:[EUHierarchy.component('A',system.name,system.star)],orbits:[],root:'A'};system.realSystem=String(system.id||'').endsWith('system_sol')||String(system.id||'').includes('system_demo_betelgeuse');for(const body of system.planets){body.generationModel=generationModel;if(!body.orbitHost)body.orbitHost='primary';}}
-  if(hierarchical)for(const system of systems){if(system.id.endsWith('system_sol'))continue;for(const p of system.planets){const hab=p.category==='habitable'||(['moderate','medium'].includes(p.atmosphere)&&oxygenFraction(p.composition)>=.10);if(hab||EUHierarchy.isAquariaV3(p.archetype,p.biomes))p.biomes=EUHierarchy.classicBiomes(p.seed,'habitable',p.atmosphere,p.archetype,p.biomes);p.customMoons=moonSpecs(p).map(m=>{const hab=m.category==='habitable'||(['moderate','medium'].includes(m.atmosphere)&&oxygenFraction(m.composition)>=.10);if(!hab&&!EUHierarchy.isAquariaV3(m.archetype,m.biomes))return m;const seed=BigInt.asIntN(64,BigInt(p.seed)^(0x9e3779b97f4a7c15n*BigInt(m.index+1))).toString();return{...m,biomes:EUHierarchy.classicBiomes(seed,'habitable',m.atmosphere,m.archetype,m.biomes)};});}}
+  for(const system of systems){system.generationModel=generationModel;if(hierarchical&&!system.stellarHierarchy)system.stellarHierarchy={components:[EUHierarchy.legacyComponent('A',system.name,system.star)],orbits:[],root:'A'};system.realSystem=String(system.id||'').endsWith('system_sol')||String(system.id||'').includes('system_demo_betelgeuse');for(const body of system.planets){body.generationModel=generationModel;if(!body.orbitHost)body.orbitHost='primary';}}
+  if(hierarchical)for(const system of systems){
+    if(system.id.endsWith('system_sol'))continue;
+    // Smesharia systems are authored catalog entries, not procedural biome candidates.
+    // Their biome lists and saved moon records stay authoritative in V4 as well.
+    if(rich&&system.smesharia)continue;
+    for(const p of system.planets){
+      const hab=p.category==='habitable'||(['moderate','medium'].includes(p.atmosphere)&&oxygenFraction(p.composition)>=.10);
+      if(hab||EUHierarchy.isAquariaV3(p.archetype,p.biomes))p.biomes=EUHierarchy.classicBiomes(p.seed,'habitable',p.atmosphere,p.archetype,p.biomes,p.temperatureC,rich);
+      p.customMoons=moonSpecs(p).map(m=>{
+        const hab=m.category==='habitable'||(['moderate','medium'].includes(m.atmosphere)&&oxygenFraction(m.composition)>=.10);
+        if(!hab&&!EUHierarchy.isAquariaV3(m.archetype,m.biomes))return m;
+        const seed=BigInt.asIntN(64,BigInt(p.seed)^(0x9e3779b97f4a7c15n*BigInt(m.index+1))).toString();
+        return{...m,biomes:EUHierarchy.classicBiomes(seed,'habitable',m.atmosphere,m.archetype,m.biomes,m.temperatureC,rich)};
+      });
+    }
+  }
   appendMysteryPlanet(systems,worldSeed,physics);
-  if(hierarchical)EUHierarchy.place(worldSeed,systems);
+  if(hierarchical){
+    for(const s of systems){if(!s.planets.some(p=>p.mystery))continue;const h=s.stellarHierarchy,nominal=s.planets.map(p=>{const host=p.mystery?h.root:p.orbitHost,e=p.mystery ? .003+.067*EUHierarchy.uniform(p.seed+'|planet-e-v3') : p.orbitData.eccentricity;return{hostId:host,orbitAu:p.orbitAu,eccentricity:e,hostMass:EUHierarchy.mass(h,host)};}),stable=EUHierarchy.stabilize(h,s.planets,nominal);for(let i=0;i<s.planets.length;i++){const p=s.planets[i],a=stable[i];if(p.mystery||p.orbitAu!==a.orbitAu||p.orbitHost!==a.hostId)EUHierarchy.adjust(p,a,h,moonSpecs,generationModel,rich?{...(p.orbitData||{...EUHierarchy.orbitData(p.seed,a.orbitAu,a.eccentricity),inclinationDeg:.6+2.4*visualUnit(p.seed+'|incl'),ascendingNodeDeg:visualUnit(p.seed+'|node')*360,argumentPeriapsisDeg:visualUnit(p.seed+'|arg')*360}),meanRadiusAu:a.orbitAu,semiMajorAxisAu:a.orbitAu,eccentricity:a.eccentricity,periodTicks:2*Math.PI/.04*Math.sqrt(Math.max(.01,a.orbitAu))*20}:null);}}
+    EUHierarchy.place(worldSeed,systems);
+  }
   if(report)await report(1);
-  return { worldSeed: worldSeed.toString(), generationType:generationModel,generationModel,systems };
+  const catalog = { worldSeed: worldSeed.toString(), generationType:generationModel,generationModel,systems };
+  if (rich) {
+    const policy = globalThis.EUCompactCatalogPolicy || (typeof module !== 'undefined' && module.exports && require('./compact-catalog-policy.js'));
+    if (!policy) throw new Error('Missing EUCompactCatalogPolicy for fresh V4 generation');
+    catalog.compactPopulation = {version:policy.VERSION, attachments:policy.generate(catalog)};
+  }
+  return catalog;
 }
 
 /* ── Загадочная планета ───────────────────────────────────────────────────────

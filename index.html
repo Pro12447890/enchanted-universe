@@ -22,7 +22,9 @@ try {
 </script>
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 <link rel="canonical" href="./">
-<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="favicon-512.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="favicon-180.png">
@@ -42,17 +44,38 @@ try {
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; overflow:hidden; background:#04060c; color:#dfe7ff;
               font:14px/1.35 "Segoe UI",system-ui,sans-serif; }
+  body.eu-physical-map-open :is(#map,#scaleHud,.zoomctl) { visibility:hidden; pointer-events:none; }
+  body.eu-physical-map-open #info { z-index:7; }
   #map { position:fixed; inset:0; display:block; cursor:grab; }
   #map.drag { cursor:grabbing; }
+  #scaleHud { position:fixed;left:12px;top:var(--scale-hud-top,76px);z-index:3;width:260px;max-width:min(310px,calc(100vw - 82px));box-sizing:border-box;padding:8px 10px;border:1px solid #2a355080;
+    border-radius:10px;background:#08101dbd;color:#b5c6df;font-size:11px;line-height:1.55;
+    font-variant-numeric:tabular-nums;pointer-events:none; }
+  #scaleHud button { pointer-events:auto;float:right;margin:0 0 3px 8px;font-size:11px;padding:4px 7px; }
+  #scaleHud button[aria-pressed=true] { color:#9dffd0;border-color:#3f6b5a;background:#0d1d18; }
+  #scaleFrame { color:#8c9db8;font-size:10px;max-width:210px; }
+  .measureValue { position:relative;display:block;min-height:17px; }
+  .measureValue > span { transition:opacity .22s ease; }
+  .measureValue > .measureCurrent { transition-delay:.18s; }
+  .measureOld { position:absolute;inset:0;opacity:0;pointer-events:none; }
+  @media(min-width:900px) {
+    #scaleHud { left:50%;transform:translateX(-50%);width:620px;max-width:calc(100vw - 100px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;column-gap:16px; }
+    #scaleFrame { grid-column:1/3;grid-row:1;max-width:none; }
+    #scaleHud button { grid-column:3;grid-row:1;margin:0;float:none; }
+    #scaleCenter { grid-column:1;grid-row:2; }
+    #scaleCursor { grid-column:2/4;grid-row:2; }
+    #scaleGridStep { grid-column:1/4;grid-row:3; }
+  }
+  .mobile-map-ui #scaleHud { top:calc(var(--mobile-header-bottom,60px) + 8px);font-size:10px;max-width:calc(100vw - 78px); }
+  .mobile-map-ui #scaleHud button { min-height:44px;min-width:44px; }
+  .mobile-map-ui body[data-menu-open=true] #scaleHud { visibility:hidden; }
+  @media(prefers-reduced-motion:reduce) { .measureValue > span { transition:none; } }
   .bar { position:fixed; top:0; left:0; right:0; display:flex; gap:8px; align-items:center;
          padding:10px 14px; z-index:5; flex-wrap:wrap; }
-  /* Панель чуть прозрачнее к левому краю: справа плотная подложка, влево она мягко
-     растворяется, а вниз — как раньше, до нуля. Маска перемножает обе оси, поэтому
-     итоговая плотность = горизонталь × вертикаль. */
+  /* Только мягкий горизонтальный градиент: прозрачнее слева, плотнее справа.
+     По высоте прозрачность не меняется. */
   .bar::before { content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
-                 background:linear-gradient(90deg,rgba(7,11,20,.58),rgba(7,11,20,.80) 42%,rgba(7,11,20,.93));
-                 -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 52%,#0000 100%);
-                 mask-image:linear-gradient(180deg,#000 0%,#000 52%,#0000 100%); }
+                 background:linear-gradient(90deg,rgba(7,11,20,.20),rgba(7,11,20,.29) 55%,rgba(7,11,20,.40)); }
   /* Тройку «Смешария · RU · Галактика» прижимаем к правому краю: если она влезает
      в первую строку — встаёт справа, если переносится — выравнивается по правому
      краю второй строки. DOM не трогаем: mobile-ui.js переносит эти же узлы. */
@@ -176,6 +199,12 @@ try {
     .timebar button.timeMode { width:auto; padding:0 9px; font-size:9.5px; letter-spacing:.08em;
                              text-transform:uppercase; color:#9fb0d8; border-color:#2a3550; }
   .timebar button.timeMode.is-realistic { color:#5fe6ff; border-color:#2f6f6a; background:rgba(63,160,150,.10); }
+  .timeModes { display:flex; align-items:center; gap:6px; min-width:0; }
+  .timeModes button { border-radius:11px; }
+  .timebar button.appearanceMode { max-width:190px; white-space:normal; line-height:1.2; }
+  .mobileControls .timebar .timeModes { grid-column:1/-1; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
+  .mobileControls .timebar .timeModes button { width:100%; min-width:0; height:auto; min-height:44px; padding:7px 5px; font-size:11px; }
+  .mobileControls .timebar .timeModes :is(#orbitMode,#appearanceMode) { grid-column:auto; max-width:none; white-space:normal; }
 .timebar .timeTag { font-size:10px; color:#8b97b8; text-transform:uppercase; letter-spacing:.08em; white-space:nowrap; flex:none; }
   .timeMode { font-size:9px; color:#5fe6ff; text-transform:uppercase; letter-spacing:.06em; white-space:nowrap; flex:none; padding:1px 6px; border:1px solid #2a6070; border-radius:999px; background:#07212b; }
   .timebar input { min-width:0; width:78px; background:#0b1220; border:1px solid #2a3550; border-radius:6px;
@@ -212,27 +241,43 @@ try {
     .infoHandle.hidden { display:none; }
   }
 </style>
-<link rel="stylesheet" href="assets/mobile-map.css?v=3">
-<link rel="stylesheet" href="assets/star-browser.css?v=3">
-<link rel="stylesheet" href="assets/gui-tones.css?v=3">
-<link rel="stylesheet" href="assets/liquid-glass.css?v=5d7dd49001">
+<link rel="stylesheet" href="assets/mobile-map.css?v=6c20c7b4a1">
+<link rel="stylesheet" href="assets/star-browser.css?v=819559d5c2">
+<link rel="stylesheet" href="assets/location-panel.css?v=5fa0c34ba9">
+<link rel="stylesheet" href="assets/gui-tones.css?v=0a9c0312d7">
+<link rel="stylesheet" href="assets/liquid-glass.css?v=39586f6d07">
+<link rel="stylesheet" href="assets/planet-3d-view.css?v=ce4aa4fd40">
+<link rel="stylesheet" href="assets/physical-map-view.css?v=db34fa829d">
 <link rel="stylesheet" href="assets/ui-layout.css?v=8a5a7a89fa">
+<link rel="stylesheet" href="assets/mobile-ui.css?v=47c9e90721">
+<link rel="stylesheet" href="assets/map-ui.css?v=7c66f93462">
 </head>
 <body>
 <canvas id="map"></canvas>
+<div id="locationPanelHost" class="eu-location-host" hidden></div>
+<section id="scaleHud" aria-label="Масштаб и расстояния">
+  <button id="distanceGrid" type="button" aria-pressed="false">Сетка</button>
+  <div id="scaleFrame"></div>
+  <output id="scaleCenter" class="measureValue"></output>
+  <output id="scaleCursor" class="measureValue"></output>
+  <output id="scaleGridStep" class="measureValue"></output>
+</section>
 <div id="langModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="langTitle"><div class="card"><h2 id="langTitle" data-i18n="lang.title">Выберите язык</h2><p data-i18n="lang.prompt">Он запомнится в cookie и больше не появится.</p><div class="langRow"><button data-lang="ru">Русский</button><button data-lang="en">English</button></div></div></div>
 
 <div class="bar">
-  <div class="brand">ENCHANTED UNIVERSE<small data-i18n="brand.sub">предпросмотр сидов · карта космоса · 1.0.0-RC-1</small></div>
+  <div class="brand"><img class="brandLogo" src="favicon-512.png" srcset="favicon-192.png 192w, favicon-512.png 512w" sizes="32px" width="32" height="32" alt=""><span class="brandText">ENCHANTED UNIVERSE<small data-i18n="brand.sub">предпросмотр сидов · карта космоса · 1.0.0-RC-1</small></span></div>
   <input id="seed" type="text" spellcheck="false" data-i18n-title="seed.title" title="Сид мира: десятичный или 0x…">
   <button id="apply" class="gold" data-i18n="generate">Сгенерировать</button>
   <button id="random" data-i18n="random">Случайный сид</button>
   <button id="importBtn" data-i18n-title="import.title" title="Импорт JSON каталога мира (/spacecatalog)">JSON</button>
   <input id="importFile" type="file" accept=".json,application/json">
+  <button id="locationToggle" class="eu-location-toggle" type="button" aria-expanded="false" aria-controls="locationPanelHost" title="Локация" aria-label="Локация"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m1 1h11l-2.5 4L17 13H6"/></svg><canvas id="currentPlanetPreview" width="64" height="64" aria-hidden="true" hidden></canvas><span id="currentPlanetLabel">Планета не выбрана</span></button>
+  <button id="planetShare" type="button" aria-label="Поделиться выбранной планетой" title="Поделиться выбранной планетой" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/><path d="m8 10.5 8-4m-8 7 8 4"/></svg></button>
   <div id="searchWrap">
     <input id="search" type="text" spellcheck="false" data-i18n-ph="search.ph" placeholder="Поиск: планета, система, спутник…">
     <div id="results"></div>
   </div>
+  <button class="tgk" id="starBrowserOpen" data-i18n="browser.open">Браузер звёзд</button>
   <div class="grow"></div>
   <span id="seedLabel"></span>
   <button id="zones" data-i18n="zones">Зоны</button>
@@ -267,35 +312,60 @@ try {
   </div>
 </div>
 
-<script src="js/i18n.js?v=8d3967ec6c"></script>
-<script src="js/moon-facts.js?v=2"></script>
-<script src="js/generation-pools.js?v=2"></script>
-<script src="js/generation-policy.js?v=2"></script>
-<script src="js/galaxy-distribution.js?v=2"></script>
-<script src="js/binary-policy.js?v=1"></script>
-<script src="js/planet-climate.js?v=3"></script>
-<script src="js/stellar-hierarchy.js?v=4"></script>
-<script src="js/generator.js?v=e1f1869e52"></script>
-<script src="js/orbits.js?v=82f437652a"></script>
-<script src="js/biome-materials.js?v=2"></script>
-<script src="js/surface-facts.js?v=2"></script>
-<script src="js/texture-bake-queue.js?v=2"></script>
-<script src="js/planet-materials.js?v=4"></script>
-<script src="js/object-index.js?v=bcb95c94a1"></script>
-<script src="js/star-browser.js?v=6"></script>
-<script src="js/card-navigation.js?v=1"></script>
-<script src="js/planet-clouds.js?v=3"></script>
-<script src="js/body-class.js?v=1"></script>
-<script src="js/thermal-emission.js?v=2"></script>
-<script src="js/city-lights.js?v=3"></script>
-<script src="js/binary-view.js?v=2"></script>
-<script src="js/black-hole-view.js?v=1"></script>
+<script src="js/i18n.js?v=add0001f63"></script>
+<script src="js/moon-facts.js?v=e4df6f7b2d"></script>
+<script src="js/generation-pools.js?v=ea6227e905"></script>
+<script src="js/generation-policy.js?v=5e37d8b32b"></script>
+<script src="js/galaxy-distribution.js?v=06aaa860cb"></script>
+<script src="js/binary-policy.js?v=f74b735024"></script>
+<script src="js/planet-climate.js?v=8cf6b65331"></script>
+<script src="js/stellar-hierarchy.js?v=2427d5a9e8"></script>
+<script src="js/stellar-view.js?v=8d02e57dd7"></script>
+<script src="js/stellar-display.js?v=2c0464b539"></script>
+<script src="js/planetary-systems-v4.js?v=97366dfe34"></script>
+<script src="js/compact-population.js?v=4148032167"></script>
+<script src="js/compact-host-planets.js?v=eecb17b19b"></script>
+<script src="js/compact-host-motion.js?v=b88008aed2"></script>
+<script src="js/compact-host-catalog.js?v=7b5db50d60"></script>
+<script src="js/compact-catalog-policy.js?v=6afd36bd4b"></script>
+<script src="js/generator.js?v=6f53a1205e"></script>
+<script src="js/orbits.js?v=b5c310eaa1"></script>
+<script src="js/schematic-orbit-layout.js?v=d6bbfb5914"></script>
+<script src="js/hierarchical-planet-focus.js?v=c84df976d8"></script>
+<script src="js/catalog-handoff.js?v=f74ad987c6"></script>
+<script src="js/map-label-transition.js?v=dff190dd85"></script>
+<script src="js/map-scale-view.js?v=230b9a1e69"></script>
+<script src="js/biome-materials.js?v=41a21f2921"></script>
+<script src="js/surface-facts.js?v=dca335becd"></script>
+<script src="js/texture-bake-queue.js?v=e5114638db"></script>
+<script src="js/planet-materials.js?v=bba368def9"></script>
+<script src="js/planet-3d-view.js?v=7f92ad5997"></script>
+<script src="js/compact-host-view.js?v=bd955eb9e6"></script>
+<script src="js/object-index.js?v=5f21f9b89d"></script>
+<script src="js/stellar-compact-appearance.js?v=b743038f1c"></script>
+<script src="js/compact-map.js?v=9f375742b1"></script>
+<script src="js/location-path.js?v=eac851f0c9"></script>
+<script src="js/location-panel.js?v=5c382b9a8f"></script>
+<script src="js/location-bookmarks.js?v=7ba69d7825"></script>
+<script src="js/star-browser.js?v=ba5fbca175"></script>
+<script src="js/card-navigation.js?v=7af2a0867e"></script>
+<script src="js/planet-clouds.js?v=405093197e"></script>
+<script src="js/body-class.js?v=10a3b12725"></script>
+<script src="js/thermal-emission.js?v=2706470977"></script>
+<script src="js/city-lights.js?v=76db369a93"></script>
+<script src="js/binary-view.js?v=0e238eb93c"></script>
+<script src="js/black-hole-view.js?v=7db65fdc74"></script>
+<script src="js/star-textures.js?v=32aa43c2ce"></script>
 
-<script src="js/rings3d.js?v=2"></script>
-<script src="js/map-touch.js?v=2"></script>
-<script src="js/tools-panel.js?v=2"></script>
+<script src="js/rings3d.js?v=aee44c2d8e"></script>
+<script src="js/map-touch.js?v=cec8ec6e3e"></script>
+<script src="js/physical-map-view.js?v=52bc1e61a7"></script>
+<script src="js/tools-panel.js?v=57b19a7458"></script>
 <script src="js/performance-mode.js?v=19d1e76770"></script>
-<script src="js/mobile-ui.js?v=4f2a6bca40"></script>
+<script src="js/mobile-time.js?v=68774a03f8"></script>
+<script src="js/map-toolbar.js?v=00ab801d69"></script>
+<script src="js/stats-handoff.js?v=2ec8e949ed"></script>
+<script src="js/mobile-ui.js?v=42ecd8656c"></script>
 <div class="dock">
   <div class="zoomctl">
     <button id="zoomIn" title="Приблизить">+</button>
@@ -306,7 +376,10 @@ try {
   <div id="desktopControls" class="desktop-controls">
     <div class="footer-primary">
 <div id="timeBar" class="timebar" data-i18n-title="time.title" title="Реалистичное время: локальные тики, не синхронизировано с миром">
-  <button id="orbitMode" class="timeMode" type="button" data-i18n-title="time.mode.title"><span data-i18n="time.mode.conditional">Условная</span></button>
+  <div class="timeModes">
+    <button id="orbitMode" class="timeMode" type="button" data-i18n-title="time.mode.title"><span data-i18n="time.mode.conditional">Условная</span></button>
+    <button id="appearanceMode" class="timeMode appearanceMode" type="button" aria-pressed="false"><span>Вид · Условный</span></button>
+  </div>
   <button id="timeBack" title="Медленнее">←</button>
   <button id="timeSpeed" class="timeSpeed" data-i18n-title="time.speedTitle" title="Скорость времени · клик — ×1">×1</button>
   <button id="timeFwd" title="Быстрее">→</button>
@@ -323,10 +396,10 @@ try {
     <div class="footer-secondary">
 <div id="hint" data-i18n-html="hint"><b>Колесо</b> — масштаб · <b>перетаскивание</b> — панорама · <b>клик</b> — звезда, система, планета · <b>Esc</b> — назад</div>
   <div class="dockrow">
-    <button class="tgk" id="starBrowserOpen" data-i18n="browser.open">Браузер звёзд</button>
     <a class="tgk" id="modver" href="https://github.com/Pro12447890/enchanted-universe/releases" target="_blank" rel="noopener noreferrer"
        data-i18n-title="ver.title" title="Последняя версия мода"><i class="dot" aria-hidden="true"></i><span>1.0.0-RC-1</span></a>
     <a class="tgk" id="crafts" href="crafts.html" title="Крафты мода"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span data-i18n="dock.crafts">Крафты</span></a>
+    <a class="tgk" id="achievements" href="achievements.html" title="Достижения мода"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v7a4 4 0 0 1-8 0V4zM8 6H4v3a4 4 0 0 0 4 4M16 6h4v3a4 4 0 0 1-4 4M12 15v5M8 21h8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><span>Достижения</span></a>
     <a class="tgk" id="planets" href="planets.html" target="_blank" rel="noopener noreferrer"
        data-i18n-title="planets.title" title="Генератор планет в браузере"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><ellipse cx="12" cy="12" rx="10.4" ry="3.5" fill="none" stroke="currentColor" stroke-width="1.7" transform="rotate(-24 12 12)"/></svg><span data-i18n="planets">Генератор планет</span></a>
     <a class="tgk" id="charts" href="charts.html"
@@ -346,6 +419,11 @@ const seedLabel = document.getElementById('seedLabel');
 const info = document.getElementById('info');
 const results = document.getElementById('results');
 const search = document.getElementById('search');
+const GENERATION_MODELS = EUCatalogHandoff.MODELS;
+let selectedGenerationModel = EUCatalogHandoff.pageModel(new URL(location.href).searchParams);
+let catalogSnapshotId = '';
+let pendingSharedLocation = new URL(location.href).searchParams.get('path') || '';
+const sharedNeedsImport = new URL(location.href).searchParams.get('requiresCatalog') === '1';
 let catalog = null, stars = [];
 let cam = { x: 0, y: 0, z: 1 }, goal = { x: 0, y: 0, z: 1 };
 let dragging = false, lastX = 0, lastY = 0, moved = 0;
@@ -355,6 +433,12 @@ let selected = null, showZones = false, showSmesharia = false;
 let simTicks = 0, simSpeed = 1, speedIndex = 2, lastTicksPaint = 0;
 const SPEED_STEPS = [0.5, 0.75, 1, 1.15, 1.25, 1.5, 1.75, 2, 3, 5, 7.5, 10, 15, 20, 50, 100];
 let selectedHole = null;
+let locationPanel = null;
+let physicalMapView = null;
+let physicalSelectionEntry = null;
+let physicalSelectionCatalog = null;
+let physicalMapPendingOpen = false;
+let closingPhysicalMapFromControl = false;
 let rings3D = true;
 try { rings3D = localStorage.getItem('eu_rings3d') !== '0'; } catch (e) { /* приватный режим */ }
 let pointerX = -1, pointerY = -1;
@@ -393,10 +477,15 @@ const STAR_DATA = {
   orange_dwarf:{ru:'оранжевый карлик',t:4200,lum:.45,color:'#ffad68'},white_star:{ru:'белая звезда',t:9000,lum:8,color:'#f2f2ff'},white_blue_dwarf:{ru:'бело-голубая звезда',t:15000,lum:16,color:'#cbdeff'},white_supergiant:{ru:'белый сверхгигант',t:9000,lum:500,color:'#f2f2ff'},blue_supergiant:{ru:'голубой сверхгигант',t:23000,lum:1000,color:'#9dc5ff'},
   magnetar:{ru:'магнетар',t:1000000,lum:0.001,color:'#bfe0ff'}
 };
+let realisticAppearance = false;
+const APPEARANCE_MODE_KEY = 'eu_appearance_mode';
+try { realisticAppearance = localStorage.getItem(APPEARANCE_MODE_KEY) === 'realistic'; } catch (_) {}
 function starAppearance(key) {
   const base=STAR_DATA[key]||STAR_DATA.yellow_dwarf;
-  // Display subtype only: no changes to generator key, T, luminosity, mass or planets.
-  const whiteBlue=!['white_dwarf','magnetar','brown_dwarf'].includes(key)
+  const compact=EUStellarCompactAppearance.appearance(key);
+  if(compact)return {...STAR_DATA[key],color:compact.tint,displayKey:key};
+  // Optional appearance-only temperature tint; never changes physical values.
+  const whiteBlue=realisticAppearance && !['white_dwarf','magnetar','brown_dwarf'].includes(key)
     && ['white_giant','blue_giant','blue_dwarf'].includes(key) && base.t>=10000 && base.t<20000;
   return whiteBlue?{...base,color:'#cbdeff',displayKey:key.endsWith('giant')?'white_blue_giant':'white_blue_star'}:{...base,displayKey:key};
 }
@@ -492,7 +581,7 @@ function resize() {
   canvas.style.height = innerHeight + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-addEventListener('resize', () => { resize(); draw(performance.now()); });
+addEventListener('resize', () => { resize();constrainCameras();draw(performance.now()); });
 
 function parseSeed(text) {
   let t = text.trim().toLowerCase().replace(/_/g, '');
@@ -562,7 +651,7 @@ function runTransition(work) {
       LoadProgress.set(fraction * 0.97);
       ticks++;
       const now = performance.now();
-      if (ticks % 3 || now - lastYield < 11 || now - loadStarted > 760) return;
+      if (ticks % 3 || now - lastYield < 11) return;
       lastYield = now;
       await new Promise(requestAnimationFrame);
     };
@@ -572,32 +661,40 @@ function runTransition(work) {
     const finish=()=>{transitioning=false;transitionSnapshot=null;document.getElementById('apply').disabled=false;document.getElementById('random').disabled=false;seedInput.disabled=false;if(initialLoad){LoadProgress.finish();loading.classList.remove('is-active');loading.classList.add('is-ready');}};
     setTimeout(finish,initialLoad?Math.max(240,900-(performance.now()-loadStarted)):500);
   };
-  setTimeout(() => {
+  const runWork = () => {
     const failed = (error) => { console.error('каталог не собрался', error); if (initialLoad) LoadProgress.finish(); settle(); };
     let result;
     try { result = work(report); } catch (error) { failed(error); return; }
     if (result && typeof result.then === 'function') result.then(settle, failed);
     else settle();
-  }, 15);
+  };
+  if(initialLoad)requestAnimationFrame(()=>requestAnimationFrame(runWork));else setTimeout(runWork,15);
   return true;
 }
 
+function syncCatalogLinks() {
+  if (!catalog) return;
+  const query = new URLSearchParams({ seed: catalog.worldSeed, model: selectedGenerationModel, smesh: showSmesharia ? '1' : '0' });
+  if (catalogSnapshotId) query.set('snapshot', catalogSnapshotId);
+  const url = new URL(location.href);
+  for (const key of ['seed', 'model', 'smesh', 'snapshot']) url.searchParams.delete(key);
+  for (const [key, value] of query) url.searchParams.set(key, value);
+  history.replaceState(null, '', url);
+  const link = document.getElementById('charts');
+  if (link) link.href = 'charts.html?' + query;
+  try { localStorage.setItem('eu_seed', catalog.worldSeed); } catch (_) {}
+}
 function generate(seed) {
   runTransition(async (report) => {
-    catalog = await EUGenerator.generateCatalog(seed, report ? { smesharia: showSmesharia, onProgress: report } : { smesharia: showSmesharia });
+    const next = await EUGenerator.generateCatalog(seed, report ? { smesharia: showSmesharia, generationModel: selectedGenerationModel, onProgress: report } : { smesharia: showSmesharia, generationModel: selectedGenerationModel });
+    catalog = next;
+    catalogSnapshotId = '';
     // Новый мир — новая эпоха: локальные тики с нуля, кэши геометрии сброшены.
     simTicks = 0; paintTicks(true);
     selectedHole = null; blackHoleCacheFor = null; MOON_CACHE.clear();
     seedInput.value = seed.toString();
     seedLabel.textContent = T('seed.label') + ': ' + seed.toString();
-    const url = new URL(location.href);
-    url.searchParams.set('seed', seed.toString());
-    url.searchParams.set('smesh', showSmesharia ? '1' : '0');
-    history.replaceState(null, '', url);
-    // Сид запоминаем: по нему откроются «Диаграммы» и следующий визит.
-    try { localStorage.setItem('eu_seed', seed.toString()); } catch (e) { /* приватный режим */ }
-    const chartsLink = document.getElementById('charts');
-    if (chartsLink) chartsLink.href = 'charts.html?seed=' + encodeURIComponent(seed.toString());
+    syncCatalogLinks();
     stars = makeStars(seed);
     nebulae = makeNebula(seed);
     selected = null; info.style.display = 'none';
@@ -640,42 +737,148 @@ function legacyGalaxyPosition(i,s){
   return{x:Math.cos(ang)*r+j.x,y:Math.sin(ang)*r+j.y};
 }
 function systemPos(i, s) {
-  if(catalog&&!catalog.imported&&catalog.generationModel==='ClassicClimateV3')return legacyGalaxyPosition(i,s);
-  // Imported catalogs preserve saved physical coordinates.
-  if (catalog && catalog.imported && s && s.positionLy) {
-    const w = EUOrbits.systemPosition(s);
-    if (w) return w;
+  // Restore the existing preview layout; saved catalog coordinates stay authoritative.
+  if(catalog&&!catalog.imported&&['ClassicClimateV3','ClassicClimateV4'].includes(catalog.generationModel))return legacyGalaxyPosition(i,s);
+  if(catalog?.imported&&s?.positionLy){const w=EUOrbits.systemPosition(s);if(w)return w;}
+  if(catalog?.generationModel==='ClassicClimateV2'){const q=EUOrbits.javaSystemLy(catalog.worldSeed,i,Number(s.distanceLy)||0,true);return EUOrbits.galaxyWorld(q[0],q[2],true);}
+  return legacyGalaxyPosition(i,s);
+}
+let cameraBoundsCatalog=null, cameraGalaxyRadius=EUOrbits.AU_WORLD_MAX;
+function cameraLimits() {
+  if(catalog && cameraBoundsCatalog!==catalog) {
+    let radius=EUOrbits.AU_WORLD_MAX;
+    catalog.systems.forEach((s,i)=>{const p=systemPos(i,s);radius=Math.max(radius,Math.hypot(p.x,p.y)+EUOrbits.AU_WORLD_MAX);});
+    for(const h of blackHoleList())radius=Math.max(radius,Math.hypot(h.world.x,h.world.y));
+    cameraGalaxyRadius=radius;cameraBoundsCatalog=catalog;
   }
-  if(['ClassicClimateV2'].includes(catalog?.generationModel)){const q=EUOrbits.javaSystemLy(catalog.worldSeed,i,Number(s.distanceLy)||0,true);return EUOrbits.galaxyWorld(q[0],q[2],true);}
-  if(i===0)return{x:0,y:0};
-  if(i<=4){const dist=[12,640,26,860][i-1],ang=-1.1+(i-1)*.9,r=55+Math.sqrt(Math.max(1,dist))*18,j=systemJitter(i,s);return{x:Math.cos(ang)*r+j.x,y:Math.sin(ang)*r+j.y};}
-  const idx=i-5,ang=idx*2.399963229728653,r=150+Math.sqrt(Math.max(1,s.distanceLy))*48,j=systemJitter(i,s);return{x:Math.cos(ang)*r+j.x,y:Math.sin(ang)*r+j.y};
+  const limits=EUOrbits.mapGeometry.cameraLimits(cameraGalaxyRadius,innerWidth,innerHeight);
+  const system=selected?.system||follow?.system;
+  if(!realisticAppearance&&EUHierarchicalPlanetFocus.eligible(system))limits.maxZoom=hierarchicalFocusMaximum(system,limits);
+  return limits;
+}
+function boundedZoom(z) { return EUOrbits.mapGeometry.clampCameraZoom(z,cameraLimits()); }
+function hierarchicalFocusFootprint(p) {
+  const ring=p.rings?ringStyle(p):null;
+  return Math.max(1,ring?ring.radius+ring.width*.5:1,orbitalSite(p)?1.5:1);
+}
+function hierarchicalFocusMaximum(system,limits) {
+  const scale=EUHierarchy.scale(system.stellarHierarchy,system.planets);
+  let local=Infinity,footprint=1;
+  for(const p of system.planets){
+    const orbit=p.orbitData,q=orbit?.semiMajorAxisAu*(1-orbit?.eccentricity)*scale;
+    if(Number.isFinite(q)&&q>0)local=Math.min(local,q);
+    footprint=Math.max(footprint,hierarchicalFocusFootprint(p));
+  }
+  return EUHierarchicalPlanetFocus.maximumZoom(60000,local,footprint,limits.maxDistance+EUOrbits.AU_WORLD_MAX*2,innerWidth,innerHeight);
+}
+function hierarchicalPlanetFocusPlan(system,planet,requested) {
+  if(!EUHierarchicalPlanetFocus.eligible(system))return null;
+  const bodies=system.planets.map(p=>{
+    if(!EUOrbits.hierarchyOrbit(system,p))return null;
+    const local=schematicOrbits.localPosition(system,p,simTicks);
+    return {host:EUHierarchicalPlanetFocus.host(p.orbitHost,system.stellarHierarchy),x:local.x,y:local.y,
+      radiusUnit:planetRadiusUnits(p),footprint:hierarchicalFocusFootprint(p)};
+  });
+  return EUHierarchicalPlanetFocus.plan(bodies,system.planets.indexOf(planet),requested,cameraLimits().maxZoom,innerWidth,innerHeight);
+}
+function planetDisplayRadius(system,planet,zoom) {
+  return EUHierarchicalPlanetFocus.eligible(system)
+    ?EUHierarchicalPlanetFocus.radius(planetRadiusUnits(planet),zoom,innerWidth,innerHeight)
+    :Math.max(1.1,planetRadiusUnits(planet)*zoom);
+}
+function constrainCameras() {
+  const limits=cameraLimits();
+  cam=EUOrbits.mapGeometry.clampCamera(cam,limits);
+  goal=EUOrbits.mapGeometry.clampCamera(goal,limits);
 }
 function fitGalaxy() {
-  let maxX = 1, maxY = 1;
-  catalog.systems.forEach((s, i) => {
-    const p = systemPos(i, s);
-    maxX = Math.max(maxX, Math.abs(p.x));
-    maxY = Math.max(maxY, Math.abs(p.y));
-  });
-  return Math.min(innerWidth / (2.25 * maxX), innerHeight / (2.25 * maxY));
+  let maxX=1,maxY=1;
+  const include=p=>{maxX=Math.max(maxX,Math.abs(p.x)+EUOrbits.AU_WORLD_MAX);maxY=Math.max(maxY,Math.abs(p.y)+EUOrbits.AU_WORLD_MAX);};
+  catalog.systems.forEach((s,i)=>include(systemPos(i,s)));
+  blackHoleList().forEach(h=>include(h.world));
+  return boundedZoom(Math.min(innerWidth/(2.25*maxX),innerHeight/(2.25*maxY)));
 }
 function orbitUnits(p) { return (0.03 + Math.log1p(Math.max(0.01, p.orbitAu)) * 0.10) * 6.3; }
 function planetRadiusUnits(p) { return 0.0018 + Math.sqrt(Math.max(0.05, p.diameterEarth)) * 0.0026; }
-function starRadiusUnits(s) {
-  const lum = STAR_DATA[s.star]?.lum || 1;
-  return 0.008 + Math.min(0.02, Math.sqrt(lum) * 0.004);
+function starRadiusUnits(s,id='A') {
+  const c=EUStellarView.component(s,id),f=hierarchyFrame(s);
+  if(c&&f)return c.radiusAu*f.scale;
+  const key=c?.star||s.star,lum=STAR_DATA[key]?.lum||1;
+  return .008+Math.min(.02,Math.sqrt(lum)*.004);
+}
+function stellarMarkerShrink(){return Math.pow(Math.min(1,cam.z/Math.max(1e-12,fitGalaxy())),.6);}
+function stellarScreenRadius(s,c,shrink=stellarMarkerShrink()){
+  const physical=starRadiusUnits(s,c.id)*cam.z;
+  const marker=(1.6+Math.min(2,Math.log1p(Math.max(0,c.luminosity))*.22))*shrink;
+  return Math.max(physical,marker);
 }
 /* Позиция планеты: одна геометрия EUOrbits для отрисовки, попадания и слежения.
    Мёртвая ветка «NBC-3301» убрана: реальное имя NCS-3301, пара обрабатывается
    в js/orbits.js (одна игровая орбита .85, фазы строго ±π). */
-function hierarchyFrame(s,t=simTicks){if(s.generationModel!=='ClassicClimateV3'||!s.stellarHierarchy||s.id.endsWith('system_sol'))return null;return{h:s.stellarHierarchy,points:EUHierarchy.positions(s.stellarHierarchy,t,EUOrbits.isRealistic()),scale:EUHierarchy.scale(s.stellarHierarchy,s.planets)};}
+const schematicOrbits = EUSchematicOrbitLayout.create(EUOrbits);
+let richHostView = null;
+const richHostExit = document.createElement('button');
+richHostExit.id = 'richHostExit'; richHostExit.type = 'button'; richHostExit.className = 'tgk hidden';
+richHostExit.style.cssText = 'position:fixed;left:12px;top:calc(var(--mobile-header-bottom,var(--scale-hud-top,76px)) + 104px);z-index:6;max-width:calc(100vw - 24px);white-space:normal';
+document.body.appendChild(richHostExit);
+function closeRichHost(restore = true) {
+  const previous = richHostView; richHostView = null; schematicOrbits.clearHost(); richHostExit.classList.add('hidden');
+  if (restore && previous?.catalog === catalog && !realisticAppearance) {
+    cam = { ...previous.cam }; goal = { ...previous.goal }; selected = previous.selected;
+    selectedHole = previous.selectedHole; follow = previous.follow; zoomAnchor = previous.zoomAnchor;
+    showSelectedCard();
+  }
+}
+richHostExit.onclick = () => closeRichHost(true);
+function focusHostOrbits(system, host) {
+  if (realisticAppearance || !catalog?.systems.includes(system)) return false;
+  const group = schematicOrbits.hostGroups(system).find(g => g.id === host);
+  if (!group) return false;
+  if (richHostView) closeRichHost(true);
+  const before = { catalog, system, host, cam: { ...cam }, goal: { ...goal }, selected, selectedHole,
+    follow: follow && { ...follow }, zoomAnchor: zoomAnchor && { ...zoomAnchor } };
+  if (!schematicOrbits.activateHost(system, host)) return false;
+  richHostView = before;
+  if (adaptiveUi.isEnabled()) { adaptiveUi.setMenuOpen(false); adaptiveUi.expand(false); }
+  const i = catalog.systems.indexOf(system), pair = group.planets.slice(0, 2), positions = pair.map(p => planetPos(i, system, p));
+  const minimum = Math.min(...pair.map(planetRadiusUnits));
+  const z = boundedZoom(Math.max(2500, .035 * Math.min(innerWidth, innerHeight) / minimum));
+  const pin = infoSheetTargetPin();
+  goal = { x: (positions[0].x + positions[1].x) / 2 - pin.x / z,
+    y: (positions[0].y + positions[1].y) / 2 - pin.y / z, z };
+  cam = { ...goal }; selectedHole = null; zoomAnchor = null;
+  selected = { kind: 'host-orbits', system, componentId: host, index: i };
+  setFollow(selected, 'center'); follow.mode = 'anchor';
+  richHostExit.textContent = (EUI18N.current() === 'ru' ? 'Общий вид' : 'System view') + ' · ' + host;
+  richHostExit.classList.remove('hidden');
+  return true;
+}
+function addHostOrbitButtons(system, onlyHost) {
+  if (realisticAppearance) return;
+  const groups = schematicOrbits.hostGroups(system).filter(g => !onlyHost || g.id === onlyHost);
+  if (!groups.length) return;
+  const controls = document.createElement('div'); controls.className = 'chips';
+  for (const group of groups) {
+    const button = document.createElement('button'); button.type = 'button'; button.dataset.richHost = group.id;
+    button.textContent = (EUI18N.current() === 'ru' ? 'Орбиты компонента' : 'Component orbits') + ' · ' + group.id;
+    button.onclick = () => focusHostOrbits(system, group.id); controls.appendChild(button);
+  }
+  info.appendChild(controls);
+}
+const HIERARCHY_FRAMES=new WeakMap();
+function hierarchyFrame(s,t=simTicks){
+  if(!['ClassicClimateV3','ClassicClimateV4'].includes(s?.generationModel)||!s.stellarHierarchy||s.id.endsWith('system_sol'))return null;
+  const realistic=EUOrbits.isRealistic(),cached=HIERARCHY_FRAMES.get(s);
+  if(cached?.t===t&&cached.realistic===realistic&&cached.h===s.stellarHierarchy&&cached.planets===s.planets)return cached;
+  const frame={t,realistic,h:s.stellarHierarchy,planets:s.planets,points:EUHierarchy.positions(s.stellarHierarchy,t,realistic),scale:EUHierarchy.scale(s.stellarHierarchy,s.planets)};
+  HIERARCHY_FRAMES.set(s,frame);return frame;
+}
 function componentWorld(index,s,id,t=simTicks){const center=systemPos(index,s),f=hierarchyFrame(s,t);if(!f)return center;const q=f.points.get(id)||{x:0,y:0,z:0};return{x:center.x+q.x*f.scale,y:center.y+(q.z*.86-q.y*.55)*f.scale};}
-function drawHierarchyCompanions(s,index,alpha,now,r){const f=hierarchyFrame(s);if(!f)return;for(const c of f.h.components){if(c.id==='A')continue;const q=componentWorld(index,s,c.id),x=screenX(q.x),y=screenY(q.y);if(x<-300||x>innerWidth+300||y<-300||y>innerHeight+300)continue;drawDetailedStar(c.star,x,y,Math.max(1.5,Math.min(240,c.radiusAu*f.scale*cam.z||r)),alpha,now,String(s.seed||'')+'|'+c.id);}}
+function drawHierarchyCompanions(s,index,alpha,now,r){const f=hierarchyFrame(s);if(!f)return;for(const c of f.h.components){if(c.id==='A')continue;const q=componentWorld(index,s,c.id),x=screenX(q.x),y=screenY(q.y);if(x<-300||x>innerWidth+300||y<-300||y>innerHeight+300)continue;drawDetailedStar(c.star,x,y,Math.max(1.5,Math.min(240,c.radiusAu*f.scale*cam.z||r)),alpha,now,String(s.seed||'')+'|'+c.id,c.radiusAu/EUHierarchy.RSUN_AU);}}
 function planetHostWorld(sysIdx,system,p){if(EUOrbits.hierarchyOrbit(system,p))return componentWorld(sysIdx,system,p.orbitHost);const center=systemPos(sysIdx,system),pair=binaryWorld(system),host=p.orbitHost||((String(p.archetype||'').includes('circumbinary'))?'barycenter':'primary');if(!pair||host==='barycenter')return center;const part=host==='secondary'?pair.secondary:pair.primary;return{x:center.x+part.x,y:center.y+part.y};}
 function planetPos(sysIdx, system, p) {
   const sp=planetHostWorld(sysIdx,system,p);
-  const local = EUOrbits.localPosition(system, p, simTicks);
+  const local = schematicOrbits.localPosition(system, p, simTicks);
   return { x: sp.x + local.x, y: sp.y + local.y };
 }
 function chemicalFormula(value) {
@@ -715,22 +918,31 @@ function moonAngle(p, k, m, moons) {
 // Размещение объекта: у коричневого карлика kind='substellar', но в системе он
 // звезда/компаньон/планета. Все переходы идут по role, иначе клик мимо.
 const physRole = e => e && (e.role || e.kind);
+const compactMap = EUCompactMap.create({
+  catalog:()=>catalog, holes:blackHoleList, ticks:()=>simTicks, animationTicks:()=>EUStellarCompactAppearance.animationTicks(), realistic:()=>EUOrbits.isRealistic(),
+  hostWorld:e=>e.hostHole ? EUOrbits.galaxyWorld(e.hostHole.xLy,e.hostHole.zLy,true) : stellarWorld(e.si,e.system,e.attachment.hostComponentId),
+  hostScale:e=>e.system ? hierarchyFrame(e.system)?.scale : null,
+  screenX,screenY,zoom:()=>cam.z,width:()=>innerWidth,height:()=>innerHeight
+});
 function bodyKey(ref) {
+  if (physRole(ref) === 'attachment') return ref.key;
   if (!ref || !ref.system) return '';
   const refKind = physRole(ref);
   const sys = ref.system.name + '#' + ref.index;
+  if (refKind === 'host-orbits') return 'host:' + sys + ':' + ref.componentId;
   if (refKind === 'planet') return 'p:' + sys + ':' + ref.planet.seed;
   if (refKind === 'moon') return 'm:' + sys + ':' + ref.planet.seed + ':' + ref.moon.index;
-  if (refKind === 'star') return 's:' + sys;
+  if (refKind === 'star' || refKind === 'companion') return 's:' + sys + ':' + (ref.componentId || (refKind==='companion'?'B':'A'));
   return '';
 }
 function bodyWorld(ref) {
+  if (physRole(ref) === 'attachment') return compactMap.world(ref);
   if (!ref || !ref.system || !catalog) return null;
   const refKind = physRole(ref);
+  if (refKind === 'host-orbits') return componentWorld(ref.index, ref.system, ref.componentId);
   if (refKind === 'planet') return planetPos(ref.index, ref.system, ref.planet);
   if (refKind === 'moon') return moonWorld(ref.index, ref.system, ref.planet, ref.moon);
-  if (refKind === 'star') return primaryWorld(ref.index, ref.system);
-   if (refKind === 'companion') {const center=systemPos(ref.index,ref.system),pair=binaryWorld(ref.system);return pair?{x:center.x+pair.secondary.x,y:center.y+pair.secondary.y}:center;}
+  if (refKind === 'star' || refKind === 'companion') return stellarWorld(ref.index,ref.system,ref.componentId||(refKind==='companion'?'B':'A'));
   return null;
 }
 function moonWorld(index, system, planet, moon) {
@@ -742,46 +954,30 @@ function moonWorld(index, system, planet, moon) {
   return { x: pw.x + Math.cos(a) * orbit, y: pw.y + Math.sin(a) * orbit * 0.8 };
 }
 /** Что лежит под курсором: сначала луны, потом планеты. */
-function hoverBody(sx, sy) {
-  if (!catalog || sx < 0 || sy < 0) return null;
-  if (cam.z > 500) {
-    for (const [i, s] of catalog.systems.entries()) {
-      for (const p of s.planets) {
-        if (!p.moons) continue;
-        const moonsVisible = (selected && selected.planet === p) || (follow && follow.planet === p) || cam.z > 2200;
-        if (!moonsVisible) continue;
-        const pp = planetPos(i, s, p);
-        const px = screenX(pp.x), py = screenY(pp.y);
-        const pr = Math.max(1.1, planetRadiusUnits(p) * cam.z);
-        for (const it of moonLayouts(px, py, pr, p)) {
-          if (Math.hypot(it.x - sx, it.y - sy) <= Math.max(10, it.r + 8)) {
-            return { kind: 'moon', system: s, planet: p, moon: it.m, index: i };
-          }
-        }
-      }
+function pickMapBody(sx,sy,touch=false){
+  if(!catalog||sx<0||sy<0)return null;
+  const candidates=stellarDisplayFrame();
+  const add=(w,r,ref)=>candidates.push({x:screenX(w.x),y:screenY(w.y),r,ref});
+  for(const [i,s] of catalog.systems.entries()){
+    if(cam.z<=45)continue;
+    for(const p of s.planets){
+      const pp=planetPos(i,s,p),pr=planetDisplayRadius(s,p,cam.z);
+      add(pp,pr*(1+.28*(p._hover||0)),{kind:'planet',system:s,planet:p,index:i});
+      if(cam.z<=650||!p.moons||!((selected&&selected.planet===p)||(follow&&follow.planet===p)||cam.z>2200))continue;
+      for(const it of moonLayouts(screenX(pp.x),screenY(pp.y),pr,p))candidates.push({x:it.x,y:it.y,r:it.r,ref:{kind:'moon',system:s,planet:p,moon:it.m,index:i}});
     }
   }
-  if (cam.z > 45) {
-    for (const [i, s] of catalog.systems.entries()) {
-      for (const p of s.planets) {
-        const pp = planetPos(i, s, p);
-        const px = screenX(pp.x), py = screenY(pp.y);
-        const pr = Math.max(4, planetRadiusUnits(p) * cam.z);
-        if (Math.hypot(px - sx, py - sy) <= Math.max(12, pr + 10)) {
-          return { kind: 'planet', system: s, planet: p, index: i };
-        }
-      }
-    }
-  }
-  return null;
+  candidates.push(...compactMap.candidates());
+  return EUStellarDisplay.pick(candidates,sx,sy,touch,EUStellarView);
 }
+function hoverBody(sx,sy){return pickMapBody(sx,sy,false);}
 /** Поставить камеру «на тело». pin — его точка на экране относительно центра. */
 function setFollow(ref, mode) {
   const w = bodyWorld(ref);
   if (!w) return;
   follow = {
-    key: bodyKey(ref), kind: ref.kind, system: ref.system, planet: ref.planet,
-    moon: ref.moon, index: ref.index, mode: mode === 'center' ? 'center' : 'hover',
+    ...ref, key: bodyKey(ref), kind: ref.kind, system: ref.system, planet: ref.planet,
+    moon: ref.moon, componentId: ref.componentId, index: ref.index, mode: mode === 'center' ? 'center' : 'hover',
     pinX: (w.x - cam.x) * cam.z, pinY: (w.y - cam.y) * cam.z,
     pointerRefX: pointerX, pointerRefY: pointerY
   };
@@ -791,7 +987,7 @@ function clearFollow() { follow = null; hoverKey = ''; hoverMs = 0; }
 
 /** Наведение: подержали курсор на теле — камера поехала вместе с ним. */
 function updateFollowHover(dt) {
-  if (!catalog || dragging || hoverBlock) { hoverKey = ''; hoverMs = 0; return; }
+  if (!catalog || dragging || hoverBlock || document.querySelector('dialog[open]')) { hoverKey = ''; hoverMs = 0; return; }
   const hit = hoverBody(pointerX, pointerY);
   const key = bodyKey(hit);
   if (key !== hoverKey) { hoverKey = key; hoverMs = 0; }
@@ -886,14 +1082,17 @@ function draw(now) {
   }
   ctx.globalAlpha = 1;
 
+  mapScale.draw(now);
+
   // Чёрные дыры — САМЫЙ НИЖНИЙ слой: звёзды и их орбиты рисуются поверх.
   const bhAlpha = selectedHole ? 1 : 1-smooth(40,110,cam.z);
   if (bhAlpha > 0.01) drawBlackHoles(bhAlpha, now);
   const systemAlpha = 1 - smooth(30, 140, cam.z);
   if (systemAlpha > 0.01) drawGalaxy(systemAlpha, now);
   const localAlpha = smooth(10, 55, cam.z);
-  if (localAlpha > 0.01) drawPlanets(localAlpha, now);
   drawFocusStar(now);
+  compactMap.draw(ctx);
+  if (localAlpha > 0.01) drawPlanets(localAlpha, now);
   if (transitionSnapshot && transitionStart > 0) {
     const p = Math.min(1, (performance.now() - transitionStart) / 500);
     ctx.save();
@@ -910,7 +1109,31 @@ function binaryWorld(system,ticks=simTicks) {
   const scale=(system.generationModel==='ClassicClimateV2'?EUOrbits.AU_WORLD_MAX*.52:EUOrbits.AU_WORLD_MAX)/Math.max(.01,maxAu);
   return {...state,scale,primary:{x:state.primary.x*scale,y:state.primary.y*scale},secondary:{x:state.secondary.x*scale,y:state.secondary.y*scale}};
 }
-function primaryWorld(index,system){if(hierarchyFrame(system))return componentWorld(index,system,'A');const center=systemPos(index,system),pair=binaryWorld(system);return pair?{x:center.x+pair.primary.x,y:center.y+pair.primary.y}:center;}
+function stellarWorld(index,system,id='A'){if(hierarchyFrame(system))return componentWorld(index,system,id);const center=systemPos(index,system),pair=binaryWorld(system);if(!pair)return center;const p=id==='B'?pair.secondary:pair.primary;return{x:center.x+p.x,y:center.y+p.y};}
+function primaryWorld(index,system){return stellarWorld(index,system,'A');}
+// One current-camera frame supplies both drawing and picking. Depth is display-only.
+function stellarDisplayDepth(system,id){
+  const frame=hierarchyFrame(system);
+  if(frame){const q=frame.points.get(id);return q?-(q.y*.86+q.z*.55)*frame.scale:0;}
+  const pair=EUBinary.at(system,simTicks,EUOrbits.isRealistic());
+  return pair?-((id==='B'?pair.secondary:pair.primary).z||0):0;
+}
+function stellarDisplayFrame(){
+  if(!catalog)return [];
+  const stars=[],shrink=stellarMarkerShrink();
+  catalog.systems.forEach((s,index)=>{
+    for(const c of EUStellarView.components(s)){
+      const world=stellarWorld(index,s,c.id),r=stellarScreenRadius(s,c,shrink);
+      const dim=EUGalaxyDistribution.farBrightness(c.star),alpha=dim+(1-dim)*smooth(2.5,7,cam.z);
+      if(alpha<=.01)continue;
+      stars.push({system:s,componentId:c.id,component:c,index,world,x:screenX(world.x),y:screenY(world.y),
+        r,reach:Math.max(30,r*5.5),depth:stellarDisplayDepth(s,c.id),alpha,
+        ref:{kind:c.id==='A'?'star':'companion',componentId:c.id,system:s,index}});
+    }
+  });
+  return EUStellarDisplay.arrange(stars);
+}
+
 function companionPosition(system, sx, sy, r) {
   const pair=binaryWorld(system);if(!pair)return null;
   const dx=(pair.secondary.x-pair.primary.x)*cam.z,dy=(pair.secondary.y-pair.primary.y)*cam.z;
@@ -928,107 +1151,62 @@ function drawBinaryOrbits(system,sx,sy,r,alpha){
   }
   ctx.globalAlpha=alpha*.65;ctx.strokeStyle='#9acbb7';ctx.beginPath();ctx.moveTo(cp.baryX-3,cp.baryY);ctx.lineTo(cp.baryX+3,cp.baryY);ctx.moveTo(cp.baryX,cp.baryY-3);ctx.lineTo(cp.baryX,cp.baryY+3);ctx.stroke();ctx.restore();
 }
-/* Магнитар на карте — не голый кружок: три слоя psr_0/1/2 как в Java
-   (rotating + fixed + pulse). Пульс и вращение живут на тиковом времени. */
-const PSR_IMAGES = {};
-for (const name of ['psr_0.png', 'psr_1.png', 'psr_2.png', 'halo_soft.png', 'darkhalo.png']) {
-  const im = new Image();
-  im.src = 'assets/stars/' + name;
-  PSR_IMAGES[name] = im;
-}
-function drawPsrLayer(name, x, y, half, alpha, rot) {
-  if (alpha <= 0.01) return;
-  const im = PSR_IMAGES[name];
-  ctx.globalAlpha = Math.min(1, alpha);
-  if (im && im.complete && im.naturalWidth) {
-    ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
-    ctx.drawImage(im, -half, -half, half * 2, half * 2);
-    ctx.restore();
-  } else {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, half);
-    g.addColorStop(0, 'rgba(232,246,255,.9)'); g.addColorStop(1, 'rgba(120,200,255,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, half, 0, Math.PI * 2); ctx.fill();
-  }
-}
-function drawPulsarStar(x, y, half, alpha, now) {
-  const cycle = ((simTicks / 1440) % 1 + 1) % 1;
-  const pulse = Math.pow(Math.sin(Math.PI * cycle), 2);
-  const rot = simTicks / 3 * 0.1 * Math.PI / 180; // Java: toRadians(orbitTicks*.1)
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  drawPsrLayer('psr_2.png', x, y, Math.min(240, half * (1.5 + cycle * 7)*3), alpha * 0.27 * pulse, 0);
-  for(let i=0;i<3;i++){
-    const phase=(cycle+i/3)%1, radius=half*(1+phase*9);
-    ctx.globalAlpha=alpha*(1-phase)**2*.32;ctx.strokeStyle='#97dfff';ctx.lineWidth=Math.max(.7,half*.035);
-    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.stroke();
-  }
-  ctx.restore();
-  ctx.save();
-  drawPsrLayer('psr_1.png', x, y, half, alpha, 0);
-  drawPsrLayer('psr_0.png', x, y, half, alpha * 0.85, rot);
-  ctx.restore();
-}
+/* Compact type, tint and raw animation live in EUStellarCompactAppearance; only pulsars own PSR outer art. */
 
-// seedHint (необязательный) — сид системы: по нему коричневый карлик получает
-// свою массу и возраст, а все остальные светила о нём просто не спрашивают.
-function drawDetailedStar(key,x,y,r,alpha,now,seedHint){
- const data=starAppearance(key);ctx.save();
- if(key==='magnetar'){drawPulsarStar(x,y,Math.max(2.4,r*1.15),alpha,now);ctx.restore();return;}
- // Коричневый карлик: не звёздный спрайт с белым ядром, а тёмно-вишнёвый диск.
- if(isSubstellarStar(key)){drawSubstellarDisc(key,x,y,r,alpha,now,seedHint);ctx.restore();return;}
- ctx.globalAlpha=.20*alpha;const g=ctx.createRadialGradient(x,y,0,x,y,r*5.5);g.addColorStop(0,data.color);g.addColorStop(.35,data.color+'66');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*5.5,0,Math.PI*2);ctx.fill();
- ctx.globalAlpha=alpha;const disc=ctx.createRadialGradient(x-r*.18,y-r*.18,Math.max(.2,r*.12),x,y,r);disc.addColorStop(0,'#fffbe8');disc.addColorStop(.55,data.color);disc.addColorStop(1,shade(data.color,.7));ctx.fillStyle=disc;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+// A small screen-space floor at galaxy scale; resolved close-up radii stay intact.
+function drawStellarSurface(key, x, y, r, alpha, diameterSun) {
+  const data=starAppearance(key);
+  const textureKey=data.displayKey==='white_blue_giant'||data.displayKey==='white_blue_star'?'white_blue_dwarf':key;
+  ctx.save(); ctx.globalAlpha = alpha;
+  if (window.EUStarTextures && EUStarTextures.draw(ctx, { type:textureKey, x, y, r, diameterSun })) {
+    ctx.restore(); return;
+  }
+  const color = data.color;
+  const disc = ctx.createRadialGradient(x-r*.18,y-r*.18,Math.max(.2,r*.12),x,y,r);
+  disc.addColorStop(0,'#fffbe8'); disc.addColorStop(.55,color); disc.addColorStop(1,shade(color,.7));
+  ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  const spotAlpha = smooth(12,46,r);
+  if (spotAlpha > .01) {
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.clip();
+    for (let k=0;k<26;k++) {
+      const a=k*2.399963, rad=Math.sqrt((k+1)/26)*r*.95;
+      ctx.globalAlpha=alpha*(.10+(k%3)*.03)*spotAlpha;
+      ctx.fillStyle=k%2?'#ffffff':'#000000';
+      ctx.beginPath(); ctx.arc(x+Math.cos(a)*rad,y+Math.sin(a)*rad,r*(.05+(k%5)*.012),0,Math.PI*2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+// seedHint is used only by the existing substellar temperature treatment.
+function drawDetailedStar(key,x,y,r,alpha,now,seedHint,diameterSun){
+  if (alpha <= .01 || !Number.isFinite(r) || r<=0) return;
+  const data=starAppearance(key);ctx.save();
+  if(r<1.6){ctx.globalAlpha=alpha;ctx.fillStyle=data.color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();return;}
+  if(EUStellarCompactAppearance.type(key)){
+    if(!EUStellarCompactAppearance.draw(ctx,{type:key,x,y,r,alpha,rawTicks:EUStellarCompactAppearance.animationTicks(now),phaseKey:key})){
+      ctx.globalAlpha=alpha;ctx.fillStyle=data.color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();return;
+  }
+  if(isSubstellarStar(key)){drawSubstellarDisc(key,x,y,r,alpha,now,seedHint);ctx.restore();return;}
+  ctx.globalAlpha=.20*alpha;const g=ctx.createRadialGradient(x,y,0,x,y,r*5.5);g.addColorStop(0,data.color);g.addColorStop(.35,data.color+'66');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*5.5,0,Math.PI*2);ctx.fill();
+  drawStellarSurface(key,x,y,r,alpha,diameterSun);ctx.restore();
 }
 
 function drawGalaxy(alpha, now) {
-  const placed = [];
-  const labelGap = innerWidth <= 700 ? 80 : 48;
-  const labelBudget = innerWidth <= 700 ? 16 : 90;
-  let labelCount = 0;
-  catalog.systems.forEach((s, i) => {
-    const p = primaryWorld(i, s);
-    const sx = screenX(p.x), sy = screenY(p.y);
-    if (sx < -2000 || sy < -2000 || sx > innerWidth+2000 || sy > innerHeight+2000) return;
-    const data = starAppearance(s.star);
-    const starColor = s.smesharia ? '#b6ff5a' : data.color;
-    const base = 2.0 + Math.min(4, Math.sqrt(data.lum) * 0.9);
-    let r = Math.max(1.6, Math.min(9, base)) * (i === 0 ? 1.25 : 1);
-    if (innerWidth <= 700) r *= 0.78;
-    ctx.save();
-    const farDim=EUGalaxyDistribution.farBrightness(s.star),farAlpha=alpha*(1-(1-farDim)*(1-smooth(2.5,7,cam.z)));
-    drawDetailedStar(s.star,sx,sy,r,farAlpha,now,String(s.seed||''));
-    const companionFade = smooth(0.10, 0.35, cam.z);
-    if(hierarchyFrame(s)){drawHierarchyCompanions(s,i,alpha*companionFade,now,r);}else if(s.companion&&companionFade>.01){
-      const cp = companionPosition(s, sx, sy, r);
-      const cd = starAppearance(s.companion.star);
-      if (cp) {
-        ctx.globalAlpha = alpha * companionFade * 0.22; ctx.strokeStyle = cd.color;
-        drawBinaryOrbits(s,sx,sy,r,alpha*companionFade);
-        const cdim=EUGalaxyDistribution.farBrightness(s.companion.star),ca=alpha*companionFade*(1-(1-cdim)*(1-smooth(2.5,7,cam.z)));
-        drawDetailedStar(s.companion.star,cp.x,cp.y,Math.max(1,cp.r),ca,now,String(s.seed||'')+'|B');
-      }
-    }
-    if (i === 0) {
-      ctx.globalAlpha = alpha*0.9; ctx.strokeStyle = '#ffe6b0'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(sx, sy, r+4, 0, Math.PI*2); ctx.stroke();
-    }
-    const labelA = alpha * (1 - smooth(2.5, 7, cam.z));
-    if (labelA > 0.02) {
-      // Бюджет подписей: на телефоне 101 система иначе превращается в кашу.
-      const lx = sx + r + 5, ly = sy + 3.5;
-      const force = !!(selected && selected.system === s);
-      let free = true;
-      if (!force) for (const q of placed) {
-        if (Math.abs(q.x - lx) < labelGap && Math.abs(q.y - ly) < 14) { free = false; break; }
-      }
-      if (free && (force || labelCount < labelBudget)) {
-        placed.push({ x: lx, y: ly }); labelCount++;
-        ctx.globalAlpha = labelA;
-        ctx.font = '11px "Segoe UI",system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = s.smesharia ? '#c8ff74' : (i === 0 ? '#ffe6b0' : '#9fb0d8');
-        ctx.fillText(N(s.name), lx, ly);
-      }
-    }
-    ctx.restore();
+  const placed=[],labelGap=innerWidth<=700?80:48,labelBudget=innerWidth<=700?16:90;
+  let labelCount=0;
+  const shrink=stellarMarkerShrink();
+  catalog.systems.forEach((s,i)=>{
+    const p=primaryWorld(i,s),sx=screenX(p.x),sy=screenY(p.y);
+    if(sx<-200||sy<-200||sx>innerWidth+200||sy>innerHeight+200)return;
+    const c=EUStellarView.component(s),r=stellarScreenRadius(s,c,shrink),labelA=alpha*(1-smooth(2.5,7,cam.z));
+    if(labelA<=.02)return;
+    const lx=sx+r+5,ly=sy+3.5,force=!!(selected&&selected.system===s);
+    if(!force&&(labelCount>=labelBudget||placed.some(q=>Math.abs(q.x-lx)<labelGap&&Math.abs(q.y-ly)<14)))return;
+    placed.push({x:lx,y:ly});labelCount++;
+    ctx.save();ctx.globalAlpha=labelA;ctx.font='11px "Segoe UI",system-ui';ctx.textAlign='left';
+    ctx.fillStyle=s.smesharia?'#c8ff74':i===0?'#ffe6b0':'#9fb0d8';ctx.fillText(N(s.name),lx,ly);ctx.restore();
   });
 }
 
@@ -1254,35 +1432,23 @@ function drawPlanets(alpha, now) {
       for (const p of s.planets) maxOrbit = Math.max(maxOrbit, p.orbitAu || 0.2);
       drawSmeshariaAura(starX, starY, Math.max(40, orbitUnits({ orbitAu: maxOrbit }) * cam.z * 1.25), alpha);
     }
-    if(hierarchyFrame(s)){drawHierarchyCompanions(s,i,alpha*smooth(60,130,cam.z),now,6);}else if(s.companion){
-      const nearFade = smooth(60, 130, cam.z);
-      if (nearFade > 0.01) {
-        const cp = companionPosition(s, starX, starY, Math.max(5, starRadiusUnits(s) * cam.z));
-        const cd = starAppearance(s.companion.star);
-        if (cp) {
-          ctx.globalAlpha = alpha * nearFade * 0.26; ctx.strokeStyle = cd.color;
-          drawBinaryOrbits(s,starX,starY,Math.max(5,starRadiusUnits(s)*cam.z),alpha*nearFade);
-          drawDetailedStar(s.companion.star,cp.x,cp.y,Math.max(1.5,cp.r),alpha*nearFade,now,String(s.seed||'')+'|B');
-        }
-      }
-    }
     if (showZones && starVisible) drawZones(s, starX, starY);
     s.planets.forEach((p, j) => {
       const pp = planetPos(i, s, p);
       const px = screenX(pp.x), py = screenY(pp.y);
-      const pr = Math.max(1.1, planetRadiusUnits(p) * cam.z);
+      const pr = planetDisplayRadius(s, p, cam.z);
       const hovered = cam.z > 45 && pointerX >= 0 && Math.hypot(pointerX - px, pointerY - py) <= Math.max(10, pr * 1.7 + 8);
       p._hover = (p._hover || 0) + ((hovered ? 1 : 0) - (p._hover || 0)) * 0.22;
       const drawR = pr * (1 + 0.28 * p._hover);
       const visible = px > -pr*30 && px < innerWidth + pr*30 && py > -pr*30 && py < innerHeight + pr*30;
       if (!visible && !starVisible) return;
-      const orbitPath = EUOrbits.orbitPath(s, p);
-      if (orbitPath && starVisible) {
+      if (starVisible) {
         const isSel = !!(selected && selected.kind === 'planet' && selected.planet === p);
         p._orbitSel = (p._orbitSel || 0) + ((isSel ? 1 : 0) - (p._orbitSel || 0)) * 0.16;
         const sel = p._orbitSel;
         const orbitPx = EUOrbits.AU_WORLD_MAX * cam.z;
-        if (orbitPx < 4200 + 9000 * sel) {
+        const orbitPath = schematicOrbits.hostAffects(s, p) || orbitPx < 4200 + 9000 * sel ? schematicOrbits.orbitPath(s, p) : null;
+        if (orbitPath) {
           const shimmer = 0.22 + 0.08 * Math.sin(now * 0.0016 + j * 1.7 + i);
           ctx.globalAlpha = Math.min(1, smooth(5,35,cam.z) * (shimmer + 0.30 * sel));
           ctx.strokeStyle = sel > 0.01
@@ -1290,8 +1456,8 @@ function drawPlanets(alpha, now) {
             : 'rgba(214,184,110,' + (0.30 + 0.12 * sel).toFixed(3) + ')';
           ctx.lineWidth = 0.85 + 0.45 * sel;
           ctx.beginPath();
+          const host=planetHostWorld(i,s,p),hx=screenX(host.x),hy=screenY(host.y);
           for (let q = 0; q < orbitPath.length; q += 2) {
-            const host=planetHostWorld(i,s,p),hx=screenX(host.x),hy=screenY(host.y);
             const xx=hx+orbitPath[q]*cam.z;
             const yy=hy+orbitPath[q+1]*cam.z;
             if (q === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
@@ -1303,13 +1469,18 @@ function drawPlanets(alpha, now) {
         const pointFade=alpha*smooth(.65,1.7,planetRadiusUnits(p)*cam.z);
         ctx.globalAlpha = pointFade;
         if (p.smesharia) drawSmeshariaAura(px, py, Math.max(5, pr * 2.6), alpha);
-        if(drawR<2.2) {
+        const surfaceFade=smooth(1.6,3.2,drawR);
+        if (surfaceFade < 1) {
+          ctx.globalAlpha=pointFade*(1-surfaceFade);
           ctx.fillStyle=CAT_COLOR[p.category]||'#8a8aa0';ctx.beginPath();ctx.arc(px,py,drawR,0,Math.PI*2);ctx.fill();
-        } else {
+        }
+        if (surfaceFade > .01) {
+          ctx.globalAlpha=pointFade*surfaceFade;
           if (p.rings) drawRings(px, py, drawR, true, p, starX, starY);
           drawPlanet(px, py, drawR, p, starX, starY);
           if (p.rings) drawRings(px, py, drawR, false, p, starX, starY);
         }
+        ctx.globalAlpha=pointFade;
         if (p._hover > 0.015) {
           ctx.save();
           ctx.globalAlpha = 0.20 * p._hover;
@@ -1336,18 +1507,16 @@ function drawPlanets(alpha, now) {
       const focused = (selected && selected.planet === p) || (follow && follow.planet === p);
       const moonAlpha = alpha * smooth(600, 1600, cam.z) * (focused ? 1 : (cam.z > 2200 ? 0.65 : 0));
       if (moonAlpha > 0.02 && p.moons > 0) drawMoons(px, py, drawR, p, moonAlpha, now, focused);
-      /* Подпись не щёлкает: у каждой планеты своя плавная прозрачность и своя
-         плавная сторона. Появление и исчезание вместе укладываются в ~0.5 с,
-         а переход на другую сторону от звезды — это сдвиг, а не прыжок. */
+      // Fade out for .25 s, switch anchor while transparent, then fade in for .25 s.
       const labelTarget = visible ? alpha * (1 - smooth(1600, 3000, cam.z)) * smooth(55, 110, cam.z) : 0;
       if (p._labelA === undefined || !Number.isFinite(p._labelA)) p._labelA = labelTarget;
       else p._labelA += (labelTarget - p._labelA) * Math.min(1, frameDt / 0.17);
-      const sideTarget = px >= starX ? 1 : -1;
-      if (p._labelSide === undefined) p._labelSide = sideTarget;
-      else p._labelSide += (sideTarget - p._labelSide) * Math.min(1, frameDt / 0.26);
-      if (p._labelA > 0.012 && visible) {
-        const dir = p._labelSide >= 0 ? 1 : -1;
-        ctx.globalAlpha = Math.min(1, p._labelA);
+      const sideTarget = Math.abs(px - starX) > 2 ? (px >= starX ? 1 : -1) : (p._labelDesired || 1);
+      p._labelDesired = sideTarget;
+      const label = EULabelTransition.update(p, sideTarget, frameDt);
+      if (p._labelA * label.alpha > 0.012 && visible) {
+        const dir = label.side;
+        ctx.globalAlpha = Math.min(1, p._labelA) * label.alpha;
         ctx.font = '11px "Segoe UI",system-ui';
         ctx.textAlign = dir > 0 ? 'left' : 'right'; ctx.fillStyle = focused ? '#ffe6b0' : '#c6d4f2';
         ctx.fillText(N(p.designation), px + dir * (drawR + 8), py + 3);
@@ -1410,6 +1579,47 @@ function textureReady(r){return EUPlanetMaterials.transition(r,innerWidth,innerH
 function planetSurface(p){return EUPlanetMaterials.model(p);}
 function buildSurfaceTexture(p,surf,base){return EUPlanetMaterials.bake(p,surf);}
 function drawRockySurface(x,y,r,p,surf,base){EUPlanetMaterials.draw(ctx,x,y,r,p,surf);}
+const LIQUID_HIGHLIGHT_MASKS = new WeakMap();
+let liquidHighlightSurface = null;
+function drawLiquidHighlight(x,y,r,p,surf,lx,ly) {
+  const coverage=EUPlanetMaterials.transition(r,innerWidth,innerHeight);
+  // The material mask has no separate ice channel; keep snowy worlds matte.
+  if (!surf.water || r<10 || coverage<=.01 || surf.snow>0
+      || x+r<0 || y+r<0 || x-r>innerWidth || y-r>innerHeight) return;
+  const mask=EUPlanetMaterials.materialMask(p);
+  if (!mask) return; // Wait for the existing bake; never sample terrain per frame.
+  let entry=LIQUID_HIGHLIGHT_MASKS.get(p);
+  if (!entry || entry.source!==mask) {
+    const cv=document.createElement('canvas'), side=128;
+    cv.width=cv.height=side;
+    const c=cv.getContext('2d'), image=c.createImageData(side,side);
+    for (let yy=0;yy<side;yy++) for (let xx=0;xx<side;xx++) {
+      const src=Math.floor(yy*mask.side/side)*mask.side+Math.floor(xx*mask.side/side);
+      if (!mask.liquid[src]) continue;
+      const at=(yy*side+xx)*4;
+      image.data[at]=image.data[at+1]=image.data[at+2]=image.data[at+3]=255;
+    }
+    c.putImageData(image,0,0);
+    entry={source:mask,canvas:cv,born:performance.now()}; LIQUID_HIGHLIGHT_MASKS.set(p,entry);
+  }
+  if (!liquidHighlightSurface) {
+    const cv=document.createElement('canvas');cv.width=cv.height=96;
+    liquidHighlightSurface={canvas:cv,ctx:cv.getContext('2d')};
+  }
+  const c=liquidHighlightSurface.ctx, side=96;
+  c.globalCompositeOperation='source-over';c.clearRect(0,0,side,side);
+  c.drawImage(entry.canvas,0,0,side,side);
+  const hx=side*(.5+.25*lx),hy=side*(.5+.25*ly);
+  const glow=c.createRadialGradient(hx,hy,0,hx,hy,side*.16);
+  glow.addColorStop(0,'rgba(235,250,255,.22)');
+  glow.addColorStop(.4,'rgba(220,242,255,.09)');glow.addColorStop(1,'rgba(220,242,255,0)');
+  c.globalCompositeOperation='source-in';c.fillStyle=glow;c.fillRect(0,0,side,side);
+  c.globalCompositeOperation='source-over';
+  ctx.save();
+  ctx.globalAlpha*=coverage*smooth(0,900,performance.now()-entry.born)
+    *(1-smooth(.1,.7,surf.snow||0))*(.94+.06*Math.sin(simTicks*.01));
+  ctx.drawImage(liquidHighlightSurface.canvas,x-r,y-r,r*2,r*2);ctx.restore();
+}
 function landAt(surf,nx,ny,p){return EUPlanetMaterials.landAt(surf,nx,ny);}
 let MOON_RENDER_CACHE=new WeakMap();
 function moonBody(m,parent,system){
@@ -1429,6 +1639,7 @@ function gasSurfaceColor(p){
  return ({ice_giant:'#66a9c2',mini_neptune:'#748cbd',gas_dwarf:'#698798',helium_giant:'#a8a0be',puffy:'#d8c9bb',super_puff:'#e4d9c8',brown_dwarf:'#66314f',hot_jupiter:'#d98b58',evaporating:'#ce7159'})[a]||['#d8b685','#6fc8d8','#e7a58a','#c8a0e0','#e8c060','#8ac8a0'][Math.floor(EUOrbits.unit(String(p.seed)+'|gas-palette')*6)];
 }
 function drawGasGiant(x, y, r, p, base) {
+  const alpha = ctx.globalAlpha;
   const u = k => EUOrbits.unit(String(p.seed) + '|gas|' + k);
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
@@ -1438,7 +1649,7 @@ function drawGasGiant(x, y, r, p, base) {
     const t = (k / (bands-1)) * 2 - 1;
     const yy = y + t * r * 0.82;
     const h = r * (0.08 + 0.06 * u('bh' + k));
-    ctx.globalAlpha = (['puffy','super_puff'].includes(p.archetype)?.075:.14)+.065*u('ba'+k);
+    ctx.globalAlpha = alpha * ((['puffy','super_puff'].includes(p.archetype)?.075:.14)+.065*u('ba'+k));
     ctx.fillStyle = k % 2 ? shade(base, 1.26) : shade(base, 0.66);
     ctx.beginPath();
     ctx.ellipse(x + (u('bx' + k) - 0.5) * r * 0.18, yy, r * (1.02 + 0.10 * u('bw' + k)), h,
@@ -1461,15 +1672,15 @@ function drawGasGiant(x, y, r, p, base) {
     grd.addColorStop(0, shade(base, 1.42));
     grd.addColorStop(0.55, shade(base, 1.10));
     grd.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = 0.30; ctx.fillStyle = grd;
+    ctx.globalAlpha = alpha * 0.30; ctx.fillStyle = grd;
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2); ctx.fill();
     if (s % 2 === 0) {
-      ctx.globalAlpha = 0.18; ctx.strokeStyle = shade(base, 1.6);
+      ctx.globalAlpha = alpha * 0.18; ctx.strokeStyle = shade(base, 1.6);
       ctx.lineWidth = Math.max(0.7, r * 0.035);
       ctx.beginPath(); ctx.ellipse(cx, cy, rx * 1.04, ry * 1.04, rot, start, start + Math.PI * 0.7); ctx.stroke();
     }
   }
-  ctx.restore(); ctx.globalAlpha = 1;
+  ctx.restore();
 }
 /* Загадочная планета на сайте: тёмно-серый шар с холодными дугами и
    собственным свечением — «красивая» версия игровой пиксельной текстуры.
@@ -1545,14 +1756,16 @@ function drawPlanetLocal(x, y, r, p, starX, starY) {
   let lx = (starX ?? (x + 1)) - x, ly = (starY ?? y) - y;
   const ll = Math.max(1e-4, Math.hypot(lx, ly)); lx /= ll; ly /= ll;
 
-  // 1. Диск: вода — синяя база, суша — цвет категории с текстурами.
-  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.12, x, y, r * 1.05);
+  // Match the material preview even while a full-coverage texture is still baking.
+  const g = gas
+    ? ctx.createRadialGradient(x-r*.35,y-r*.35,r*.12,x,y,r*1.05)
+    : ctx.createRadialGradient(x-r*.3,y-r*.3,r*.05,x,y,r);
   if (gas) {
     g.addColorStop(0, shade(base, 1.5)); g.addColorStop(0.55, base); g.addColorStop(1, shade(base, 0.4));
-  } else if (surf.water) {
-    const liquid=surf.liquidColor;g.addColorStop(0,'rgb('+liquid.map(v=>Math.min(255,v*1.25)).join(',')+')');g.addColorStop(1,'rgb('+liquid.map(v=>v*.4).join(',')+')');
   } else {
-    g.addColorStop(0, shade(base, 1.35)); g.addColorStop(0.55, base); g.addColorStop(1, shade(base, 0.45));
+    const color=surf.water?surf.liquidColor:surf.base;
+    g.addColorStop(0,'rgb('+color.map(v=>Math.min(255,v*1.3)).join(',')+')');
+    g.addColorStop(1,'rgb('+color.map(v=>v*.55).join(',')+')');
   }
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
 
@@ -1563,17 +1776,18 @@ function drawPlanetLocal(x, y, r, p, starX, starY) {
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
     // 2–3. Multi-scale spherical surface replaces the old ellipse-only continents.
     drawRockySurface(x,y,r,p,surf,base);
-    ctx.restore(); ctx.globalAlpha = 1;
+    drawLiquidHighlight(x,y,r,p,surf,lx,ly);
+    ctx.restore();
   }
 
   // 5. Терминатор: плавная полоса ~50 %, а не жёсткий сдвинутый круг.
   ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
   const sh = ctx.createLinearGradient(x + lx * r, y + ly * r, x - lx * r, y - ly * r);
-  sh.addColorStop(0, 'rgba(0,0,0,0)');
-  sh.addColorStop(0.42, 'rgba(0,0,0,.04)');
-  sh.addColorStop(0.58, 'rgba(0,0,0,.44)');
-  sh.addColorStop(0.78, 'rgba(0,0,0,.72)');
-  sh.addColorStop(1, 'rgba(0,0,0,.86)');
+  sh.addColorStop(0, 'rgba(8,14,28,0)');
+  sh.addColorStop(0.28, 'rgba(8,14,28,.04)');
+  sh.addColorStop(0.50, 'rgba(8,14,28,.28)');
+  sh.addColorStop(0.72, 'rgba(8,14,28,.64)');
+  sh.addColorStop(1, 'rgba(8,14,28,.84)');
   ctx.fillStyle = sh; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   ctx.restore();
 
@@ -1583,20 +1797,12 @@ function drawPlanetLocal(x, y, r, p, starX, starY) {
   EUClouds.draw(ctx,x,y,r,p,performance.now()/1000,lx,ly);
   if(gas)ctx.restore();
   if(orbitalSite(p)){
-    ctx.save();ctx.strokeStyle=cityLevel(p)===2?'rgba(80,220,255,.45)':'rgba(255,214,120,.42)';ctx.lineWidth=Math.max(.7,r*.015);ctx.beginPath();ctx.ellipse(x,y,r*1.5,r*.5,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+    ctx.save();ctx.strokeStyle=EUCities.ringColor(p)==='cool'?'rgba(80,220,255,.45)':'rgba(255,214,120,.42)';ctx.lineWidth=Math.max(.7,r*.015);ctx.beginPath();ctx.ellipse(x,y,r*1.5,r*.5,0,0,Math.PI*2);ctx.stroke();ctx.restore();
   }
 }
 function cityLevel(p){return EUCities.level(p);}
 
-function orbitalSite(p) {
-  // Загадочная планета: орбитальное кольцо есть всегда.
-  if (p && p.mystery) return true;
-  if (EUCities.orbital(p) === 0) return false;
-  let h = 2166136261 >>> 0;
-  const src = String(p.seed) + 'ring';
-  for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return (h >>> 0) % 100 < 15;
-}
+function orbitalSite(p) { return EUCities.orbitalRing(p); }
 function ringStyle(p) {
   const n = String(p && p.name || '').toLowerCase();
   if (n.includes('сатурн') || n.includes('saturn')) return { color: 'rgba(235,218,166,.92)', width: 0.17, radius: 2.15 };
@@ -1625,65 +1831,18 @@ function drawRings(x, y, r, back, p, starX, starY) {
 }
 
 function drawFocusStar(now) {
-  // при сильном приближении к звезде рисуем поверхность и корону
-  if (cam.z < 70) return;
-  let best = null, bestD = 1e9;
-  catalog.systems.forEach((s, i) => {
-    const p = primaryWorld(i, s);
-    const sx = screenX(p.x), sy = screenY(p.y);
-    const d = Math.hypot(sx - innerWidth/2, sy - innerHeight/2);
-    if (d < bestD) { bestD = d; best = { system: s, sx, sy }; }
-  });
-  if (!best) return;
-  if (best.sx < -300 || best.sy < -300 || best.sx > innerWidth + 300 || best.sy > innerHeight + 300) return;
-  const data = starAppearance(best.system.star);
-  const r = Math.max(6, starRadiusUnits(best.system) * cam.z);
-  const x = best.sx, y = best.sy;
-  if (best.system.star === 'magnetar') {
-    // Ближний магнитар — те же слои rotating/fixed/pulse.
-    drawPulsarStar(x, y, Math.max(6, r * 1.15), 1, now);
-  } else if (isSubstellarStar(best.system.star)) {
-    // Ближний коричневый карлик: тот же самосветящийся диск, только крупный.
-    // Ни белого ядра, ни короны — их у карлика нет.
-    drawSubstellarDisc(best.system.star, x, y, r, 1, now, String(best.system.seed || ''));
-  } else {
-    const cor = ctx.createRadialGradient(x, y, r*0.9, x, y, r*4.5);
-    cor.addColorStop(0, data.color + 'cc'); cor.addColorStop(0.4, data.color + '33'); cor.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = cor;
-    ctx.beginPath(); ctx.arc(x, y, r*4.5, 0, Math.PI*2); ctx.fill(); ctx.restore();
-    const disc = ctx.createRadialGradient(x - r*0.2, y - r*0.2, r*0.2, x, y, r);
-    disc.addColorStop(0, '#fffbe8'); disc.addColorStop(0.55, data.color); disc.addColorStop(1, shade(data.color, 0.7));
-    ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
-    const spotAlpha = smooth(12, 46, r);
-    if (spotAlpha > 0.01) {
-      ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.clip();
-      for (let k=0;k<26;k++) {
-        const a = k*2.399963, rad = Math.sqrt((k+1)/26) * r*0.95;
-        ctx.globalAlpha = (0.10 + (k%3)*0.03) * spotAlpha;
-        ctx.fillStyle = k%2 ? '#ffffff' : '#000000';
-        ctx.beginPath(); ctx.arc(x + Math.cos(a)*rad, y + Math.sin(a)*rad, r*(0.05 + (k%5)*0.012), 0, Math.PI*2); ctx.fill();
+  for(const star of stellarDisplayFrame()){
+    const {system:s,component:c,x,y,r,reach,alpha:a}=star;
+    if(star.hidden||x+reach<0||y+reach<0||x-reach>innerWidth||y-reach>innerHeight)continue;
+    ctx.save();
+    if(EUStellarDisplay.clip(ctx,star,innerWidth,innerHeight)){
+      drawDetailedStar(c.star,x,y,r,a,now,String(s.seed||'')+'|'+c.id,c.radiusAu/EUHierarchy.RSUN_AU);
+      if(selected?.system===s&&['star','companion'].includes(physRole(selected))&&(selected.componentId||(selected.kind==='companion'?'B':'A'))===c.id){
+        ctx.save();ctx.globalAlpha=.7;ctx.strokeStyle='#ffe6b0';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(x,y,r+4,0,Math.PI*2);ctx.stroke();ctx.restore();
       }
-      ctx.restore(); ctx.globalAlpha = 1;
     }
+    ctx.restore();
   }
-  if(hierarchyFrame(best.system)){drawHierarchyCompanions(best.system,catalog.systems.indexOf(best.system),smooth(70,150,cam.z),now,r);}else if(best.system.companion){
-    const cp = companionPosition(best.system, x, y, r);
-    const cd = starAppearance(best.system.companion.star);
-    const focusFade = smooth(70, 150, cam.z);
-    if (cp) {
-      ctx.globalAlpha = 0.35 * focusFade; ctx.strokeStyle = cd.color;
-      drawBinaryOrbits(best.system,x,y,r,focusFade);
-      drawDetailedStar(best.system.companion.star,cp.x,cp.y,Math.max(2,cp.r),.95*focusFade,now,String(best.system.seed||'')+'|B');
-    }
-  }
-  // Имя звезды гаснет, когда в кадре уже видны диски/орбиты планет.
-  const nameA = 1 - smooth(70, 118, cam.z);
-  if (nameA > 0.02) {
-    ctx.globalAlpha = 0.9 * nameA; ctx.font = `${Math.max(11, Math.min(16, r*0.35))}px "Segoe UI",system-ui`;
-    ctx.textAlign = 'center'; ctx.fillStyle = '#ffe6b0';
-    ctx.fillText(N(best.system.name), x, y + r + Math.max(14, r*0.45));
-  }
-  ctx.globalAlpha = 1;
 }
 
 function selectedBodyPos() {
@@ -1692,94 +1851,47 @@ function selectedBodyPos() {
   return planetPos(idx, selected.system, selected.planet);
 }
 
-function clickAt(sx, sy, inputType) {
-  const touchInput = inputType === 'touch' || adaptiveUi.isEnabled();
-  selectedHole = null;
-  // Чёрные дыры кликаются только на галактическом LOD: это не системы.
-  if (cam.z < 160) {
-    const bh = pickBlackHole(sx, sy);
-    if (bh) { showBlackHole(bh); return; }
-  }
-  // луны
-  if (cam.z > 500) {
-    for (const [i, s] of catalog.systems.entries()) {
-      for (const p of s.planets) {
-        if (!p.moons) continue;
-        const moonsVisible = (selected && selected.planet === p) || (follow && follow.planet === p) || cam.z > 2200;
-        if (!moonsVisible) continue;
-        const pp = planetPos(i, s, p);
-        const px = screenX(pp.x), py = screenY(pp.y);
-        const pr = Math.max(1.1, planetRadiusUnits(p) * cam.z);
-        for (const it of moonLayouts(px, py, pr, p)) {
-          if (Math.hypot(it.x - sx, it.y - sy) <= Math.max(touchInput ? 16 : 9, it.r + 6)) {
-            selected = { kind: 'moon', system: s, planet: p, moon: it.m, index: i };
-            zoomAnchor = null;
-            const mw=moonWorld(i,s,p,it.m), mr=planetRadiusUnits(p)*it.m.radiusKm/Math.max(500,6371*p.diameterEarth)*1.4;
-            goal = { x: mw.x, y: mw.y, z: Math.min(60000, Math.min(innerWidth,innerHeight)*.20/Math.max(.0001,mr)) };
-            setFollow({ kind: 'moon', system: s, planet: p, moon: it.m, index: i }, 'center');
-            showMoon(it.m, p, s); return;
-          }
-        }
-      }
+function clickAt(sx,sy,inputType){
+  const touch=inputType==='touch'||adaptiveUi.isEnabled();selectedHole=null;
+  const hit=pickMapBody(sx,sy,touch);
+  if(hit){
+    if (physRole(hit) === 'attachment') { browserAdapter.focus(hit); return; }
+    if(hit.kind==='planet'){focusPlanet(hit.index,hit.system,hit.planet);return;}
+    if(hit.kind==='moon'){
+      selected=hit;zoomAnchor=null;const w=moonWorld(hit.index,hit.system,hit.planet,hit.moon),r=planetRadiusUnits(hit.planet)*hit.moon.radiusKm/Math.max(500,6371*hit.planet.diameterEarth)*1.4;
+      goal={x:w.x,y:w.y,z:boundedZoom(Math.min(innerWidth,innerHeight)*.20/Math.max(1e-14,r))};setFollow(hit,'center');showMoon(hit.moon,hit.planet,hit.system);return;
     }
+    const share=2*EUOrbits.AU_WORLD_MAX*cam.z/Math.min(innerWidth,innerHeight);
+    if(hit.kind==='companion')focusStar(hit.index,hit.system,hit.componentId||'B');
+    else if(share<.5)focusSystem(hit.index,hit.system);else focusStar(hit.index,hit.system,hit.componentId);
+    return;
   }
-  if (cam.z > 45) {
-    for (const [i, s] of catalog.systems.entries()) {
-      for (const p of s.planets) {
-        const pp = planetPos(i, s, p);
-        const px = screenX(pp.x), py = screenY(pp.y);
-        const pr = Math.max(8, planetRadiusUnits(p) * cam.z);
-        const hit = Math.max(touchInput ? 20 : 12, pr * (1 + 0.28 * (p._hover || 0)) + 10);
-        if (Math.hypot(px - sx, py - sy) <= hit) {
-          focusPlanet(i, s, p); return;
-        }
-      }
-    }
-  }
-  // Клик по самой линии орбиты — удобный выбор планеты, без попадания в диск.
-  const orbitHit = pickOrbit(sx, sy);
-  if (orbitHit) { focusPlanet(orbitHit.index, orbitHit.system, orbitHit.planet); return; }
-  // Компаньон кликается раньше главной звезды.
-  for (const [i, s] of catalog.systems.entries()) {
-    if (!s.companion) continue;
-    const p = primaryWorld(i, s);
-    const sx0 = screenX(p.x), sy0 = screenY(p.y);
-    const r0 = Math.max(6, starRadiusUnits(s) * cam.z);
-    const cp = companionPosition(s, sx0, sy0, r0);
-    if (cp && smooth(60, 130, cam.z) > 0.1 && Math.hypot(cp.x - sx, cp.y - sy) <= Math.max(20, cp.r + 14)) {
-      selected = { kind: 'companion', system: s, index: i };
-      zoomAnchor=null;setFollow(selected,'center');goal.z=Math.min(60000,Math.min(innerWidth,innerHeight)*.22/starRadiusUnits({star:s.companion.star}));
-      showCompanion(s);
-      return;
-    }
-  }
-  let best = null, bestD = 30;
-  catalog.systems.forEach((s, i) => {
-    const p = primaryWorld(i, s);
-    const sx0 = screenX(p.x), sy0 = screenY(p.y);
-    const d = Math.hypot(sx0 - sx, sy0 - sy);
-    const r = Math.max(10, starRadiusUnits(s) * cam.z);
-    if (d < Math.max(bestD, r + 8)) { bestD = d; best = { system: s, index: i }; }
-  });
-  if (best) {const share=2*EUOrbits.AU_WORLD_MAX*cam.z/Math.min(innerWidth,innerHeight);if(share<.5)focusSystem(best.index,best.system);else focusStar(best.index,best.system);}
+  if(cam.z<160){const bh=pickBlackHole(sx,sy);if(bh){showBlackHole(bh);return;}}
+  const orbit=pickOrbit(sx,sy);if(orbit)focusPlanet(orbit.index,orbit.system,orbit.planet);
 }
 
 function focusPlanet(i, system, planet) {
+  if (richHostView && !schematicOrbits.hostAffects(system, planet)) closeRichHost(false);
   const pp = planetPos(i, system, planet);
   selected = { kind: 'planet', system, planet, index: i };
   selectedHole = null;
   zoomAnchor = null;
-  goal = { x: pp.x, y: pp.y, z: Math.min(60000, Math.min(innerWidth,innerHeight)*.23/planetRadiusUnits(planet)) };
+  const requested=Math.min(60000,Math.min(innerWidth,innerHeight)*.23/planetRadiusUnits(planet));
+  const plan=hierarchicalPlanetFocusPlan(system,planet,requested);
+  goal = { x: pp.x, y: pp.y, z: plan?boundedZoom(plan.zoom):requested };
   setFollow({ kind: 'planet', system, planet, index: i }, 'center');
   showPlanet(planet, system);
 }
-function focusStar(i, system) {
+function focusStar(i,system,componentId='A'){
+  if (richHostView && (richHostView.system !== system || richHostView.host !== componentId)) closeRichHost(false);
+  if(!EUStellarView.component(system,componentId))return;
   clearFollow();zoomAnchor=null;selectedHole=null;
-  const sp=primaryWorld(i,system);selected={kind:'star',system,index:i};
-  goal={x:sp.x,y:sp.y,z:Math.min(60000,Math.min(innerWidth,innerHeight)*.24/starRadiusUnits(system))};
-  setFollow(selected,'center');showStar(system);
+  const sp=stellarWorld(i,system,componentId);selected={kind:componentId==='A'?'star':'companion',componentId,system,index:i};
+  goal={x:sp.x,y:sp.y,z:boundedZoom(Math.min(innerWidth,innerHeight)*.24/Math.max(1e-14,starRadiusUnits(system,componentId)))};
+  setFollow(selected,'center');showStar(system,componentId);
 }
 function focusSystem(i, system) {
+  if (richHostView) closeRichHost(false);
   clearFollow();zoomAnchor=null;selectedHole=null;
   const sp=systemPos(i,system);selected={kind:'system',system,index:i};
   goal={x:sp.x,y:sp.y,z:Math.min(innerWidth,innerHeight)*.30/EUOrbits.AU_WORLD_MAX};
@@ -1798,11 +1910,26 @@ function showSystem(system){
     <tr><td>${T('info.moons')}</td><td>${system.planets.reduce((n,p)=>n+(p.moons||0),0)}</td></tr>
     <tr><td>${T('info.distance')}</td><td>${system.distanceLy.toFixed(1)} ${T('unit.ly')}</td></tr>
     ${pair?`<tr><td>${ru?'Межзвёздная полуось':'Binary semimajor axis'}</td><td>${pair.separationAu.toFixed(2)} ${T('unit.au')}</td></tr><tr><td>${ru?'Период пары':'Binary period'}</td><td>${periodText(pair.periodTicks)}</td></tr><tr><td>${ru?'Массы · модель':'Masses · model'}</td><td>${pair.m1.toFixed(2)} / ${pair.m2.toFixed(2)} M☉</td></tr>`:''}</table>
-    <div class="chips"><button data-star-detail>${ru?'Главная звезда':'Primary star'}</button>${system.companion?`<button data-companion-detail>${ru?'Звезда-компаньон':'Companion star'}</button>`:''}</div>`;
-  info.querySelector('[data-star-detail]').onclick=()=>focusStar(catalog.systems.indexOf(system),system);
-  info.querySelector('[data-companion-detail]')?.addEventListener('click',()=>{selected={kind:'companion',system,index:catalog.systems.indexOf(system)};showCompanion(system);});
+    <div class="chips">${EUStellarView.components(system).map(c=>`<button data-star-detail="${esc(c.id)}">${esc(c.id)} · ${esc(N(c.name))}</button>`).join('')}</div>`;
+  for(const b of info.querySelectorAll('[data-star-detail]'))b.onclick=()=>browserAdapter.focus({kind:b.dataset.starDetail==='A'?'star':'companion',system,componentId:b.dataset.starDetail});
+  addHostOrbitButtons(system);
 }
 
+let planet3D = null;
+function addPlanet3DButton(p, system, title) {
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'eu-planet3d-open';
+  const projectedSprite = system?.id?.endsWith('system_sol') && String(p.id || '').includes('_sol_') ? SOLAR_SPRITES[p.name] : undefined;
+  button.textContent = projectedSprite
+    ? (EUI18N.current() === 'ru' ? 'Вид планеты' : 'Planet view')
+    : (EUI18N.current() === 'ru' ? '3D-предпросмотр' : '3D preview');
+  button.onclick = event => {
+    event.stopPropagation();
+    if (!planet3D) planet3D = EUPlanet3D.mount();
+    planet3D.show({ planet:p, title:title || N(p.designation || p.name), gasColor:gasSurfaceColor(p), projectedSprite });
+  };
+  info.querySelector('h2')?.after(button);
+}
 function showPlanet(p, system) {
   info.style.display = 'flex';
   info.classList.remove('expanded');
@@ -1835,6 +1962,9 @@ function showPlanet(p, system) {
     : (modGroup + vanGroup || '<span>—</span>');
   const palette = mystery ? '' : biomePaletteHtml(p);
   const typeLabel = T('card.type');
+  const city = cityLevel(p);
+  const developmentLabel = city === 2 ? T('card.highlyDeveloped') : city === 1 ? T('card.developed') : '';
+  const planetType = [developmentLabel, EUGenerator.planetClass(p)].filter(Boolean).join(' ');
   const spectralLabel = T('card.spectral');
   const oe = EUOrbits.elementFor(system, p);
   const oeRows = oe ? `
@@ -1876,8 +2006,8 @@ function showPlanet(p, system) {
     ${originBadge('planet',p,system)}
     <div class="sub">${esc(N(p.name))} · ${esc(N(system.name))}</div>
     <table>
-      <tr><td>${typeLabel}</td><td>${esc(EUGenerator.planetClass(p))}${cityLevel(p) === 2 ? ' · высокоразвитая' : cityLevel(p) === 1 ? ' · развитая' : ''}</td></tr>
-      <tr><td>${spectralLabel}</td><td>${esc(EUGenerator.starSpectral(system.star))}</td></tr>
+      <tr><td>${typeLabel}</td><td>${esc(planetType)}</td></tr>
+      <tr><td>${spectralLabel}</td><td>${esc(EUStellarView.hostComponents(system,p).map(c=>c.id+' · '+EUStellarView.spectral(c)).join(' + '))}</td></tr>
       <tr><td>${T('info.atmosphere')}</td><td>${mystery ? esc(T('info.unknown_data')) : atmDot + esc(atmosphereText(p))}</td></tr>
       <tr><td>${T('info.gravity')}</td><td>${p.gravity.toFixed(2)} ${T('unit.g')}</td></tr>
       <tr><td>${T('info.temperature')}</td><td>${p.temperatureC.toFixed(0)} ${T('unit.c')}</td></tr>
@@ -1898,6 +2028,7 @@ function showPlanet(p, system) {
   info.querySelectorAll('.moon[data-moon]').forEach(el => {
     el.onclick = () => browserAdapter.focus({kind:"moon",si:catalog.systems.indexOf(system),system,planet:p,moon:moons[Number(el.dataset.moon)]});
   });
+  addPlanet3DButton(p, system);
 }
 
 /* ── Атмосфера: пять ступеней + «Почти/Довольно» по положению в ступени ──── */
@@ -1997,10 +2128,13 @@ function biomeSetColor(key, p) {
 }
 function biomePaletteHtml(p) {
  const list=(p.biomes||[]).filter(Boolean);if(!list.length||p.category==='gas_giant')return '';
+ const source=list.map(id=>EUSurfaceFacts.material(id)).find(m=>m.surfaceFluid),ru=EUI18N.current()==='ru';
+ const fluid=source?'<span><i style="background:rgb('+source.water.join(',')+')"></i>'+esc(source.surfaceFluid==='mud_water'?(ru?'Грязевая вода':'Muddy water'):source.surfaceFluid)+'</span>':'';
+ const coverage=source?.coverageKnown===false?'<div class="sub">'+(ru?'Доля водоёмов неизвестна; глобус показывает материал грунта.':'Water coverage is unknown; the globe shows the terrain material.')+'</div>':'';
  return '<div class="sub">'+T('biome.set.title')+'</div><div class="pal">'+list.map(id=>{
   const material=EUSurfaceFacts.material(id),c=material.color;
   return '<span><i style="background:rgb('+c.join(',')+')"></i>'+esc(EUI18N.biome(id))+'</span>';
- }).join('')+'</div>';
+ }).join('')+fluid+'</div>'+coverage;
 }
 
 /* Свой «двигатель» внутри карточки: содержимое живёт в .infoScroll,
@@ -2139,59 +2273,60 @@ function showMoon(m, p, system) {
  </table><div class="sub">${T('info.biomes')}</div><div class="chips">${body.biomes.map(b=>`<span class="biome" title="${esc(b)}">${esc(EUI18N.biome(b))}</span>`).join('')||'—'}</div>
  ${biomePaletteHtml(body)}<div class="sub">${T('atm.composition')}</div><div class="chips">${body.composition.map(c=>'<span>'+chemicalFormula(c)+'</span>').join('')||'—'}</div>
  <div class="sub">${T('info.traits')}</div><div class="spec"><div><span>${T('trait.suit')}</span><span>${T('trait.suit.'+suitState(body))}</span></div><div><span>${T('trait.rad')}</span><span>${T('trait.rad.'+radiationState(body))}</span></div></div>`;
+  addPlanet3DButton(body, system, N(m.name));
 }
 
-function showCompanion(system) {
-  const c = system.companion;
-  const data = starAppearance(c.star);
-  info.style.display = 'flex';
-  info.classList.remove('expanded');
-  info.innerHTML = `
-    ${system.smesharia ? `<div class="smeshariaBadge">${T('smesharia.badge')}</div>` : ''}
-    <h2>${esc(N(c.name))}</h2>
-    ${originBadge('companion',c,system)}
-    <div class="sub">${esc(N(system.name))} · ${T('card.companionLow')}</div>
-    <table>
-      <tr><td>${T('info.class')}</td><td>${esc(starDisplayName(c.star))}</td></tr>
-      <tr><td>${T('card.spectral')}</td><td>${esc(EUGenerator.starSpectral(c.star))}</td></tr>
-      <tr><td>${T('info.temp_k')}</td><td>${data.t.toLocaleString(EUI18N.locale())} ${T('unit.k')}</td></tr>
-      <tr><td>${T('info.lum')}</td><td>${data.lum} ${T('unit.lsun')}</td></tr>
-      <tr><td>${T('card.orbit')}</td><td>${Number(c.orbitAu).toFixed(2)} ${T('unit.au')}</td></tr>
-      <tr><td>${T('info.planets')}</td><td>${system.planets.length}</td></tr>
-    </table>
-    <div class="sub">${T('card.primary')}: ${esc(N(system.name))}</div>`;
-}
-function showStar(system) {
-  const data = starAppearance(system.star);
-  info.style.display = 'flex';
-  info.classList.remove('expanded');
-  info.innerHTML = `
-    ${system.smesharia ? `<div class="smeshariaBadge">${T('smesharia.badge')}</div>` : ''}
-    <h2>${esc(N(system.name))}</h2>
-    ${originBadge('star',system,system)}
-    <div class="sub">${esc(system.formalName)} · ${T('info.star')}</div>
-    <table>
-      <tr><td>${T('info.class')}</td><td>${esc(starDisplayName(system.star))}</td></tr>
-      <tr><td>${T('card.spectral')}</td><td>${esc(EUGenerator.starSpectral(system.star))}</td></tr>
-      <tr><td>${T('info.temp_k')}</td><td>${data.t.toLocaleString(EUI18N.locale())} ${T('unit.k')}</td></tr>
-      <tr><td>${T('info.lum')}</td><td>${data.lum} ${T('unit.lsun')}</td></tr>
-      <tr><td>${T('info.distance')}</td><td>${system.distanceLy.toFixed(1)} ${T('unit.ly')}</td></tr>
-      ${system.companion ? `<tr><td>${T('card.companion')}</td><td>${esc(N(system.companion.name))} · ${esc(starDisplayName(system.companion.star))}</td></tr>` : ''}
-      <tr><td>${T('info.planets')}</td><td>${system.planets.length}</td></tr>
-    </table>
-    <div class="sub">${T('info.planets')}</div>
-    <div class="chips">${system.planets.map(p=>`<span>${esc(N(p.designation))}</span>`).join('') || '<span>—</span>'}</div>`;
+function showCompanion(system,componentId='B'){showStar(system,componentId);}
+function showStar(system,componentId='A'){
+  const c=EUStellarView.component(system,componentId);if(!c)return;
+  const ru=EUI18N.current()==='ru',fmt=(v,d=2)=>Number(v).toLocaleString(EUI18N.locale(),{maximumFractionDigits:d});
+  const radiusKnown=typeof c.radiusAu==='number'&&Number.isFinite(c.radiusAu)&&c.radiusAu>0;
+  const ratio=radiusKnown&&Number.isFinite(EUHierarchy.RSUN_AU)&&EUHierarchy.RSUN_AU>0?c.radiusAu/EUHierarchy.RSUN_AU:null;
+  const diameterValue=(value,digits)=>{
+    if(typeof value!=='number'||!Number.isFinite(value)||value<=0)return ru?'Неизвестно':'Unknown';
+    return value<.5*10**(-digits)?value.toLocaleString(EUI18N.locale(),{maximumSignificantDigits:6,notation:value<1e-4?'scientific':'standard',useGrouping:false}):fmt(value,digits);
+  };
+  const node=system.stellarHierarchy?.orbits.find(n=>n.left===c.id||n.right===c.id),axis=node?.semiMajorAu||(c.id==='B'?system.companion?.orbitAu:0);
+  const planets=system.planets.filter(p=>EUStellarView.hostComponents(system,p).some(host=>host.id===c.id));
+  info.style.display='flex';info.classList.remove('expanded');
+  info.innerHTML=`${system.smesharia?`<div class="smeshariaBadge">${T('smesharia.badge')}</div>`:''}
+    <h2>${esc(N(c.name))}</h2>${originBadge(c.id==='A'?'star':'companion',c,system)}
+    <div class="sub">${esc(system.formalName)} · ${esc(c.id)} · ${T('info.star')}</div>
+    ${['white_dwarf','neutron_star','pulsar','magnetar'].includes(c.star) ? `<div class="sub">${esc(T('object.'+c.star+'.description'))}</div>` : ''}<table>
+    <tr><td>${T('info.class')}</td><td>${esc(starDisplayName(c.star))}</td></tr>
+    <tr><td>${T('card.spectral')}</td><td>${esc(EUStellarView.spectral(c))}</td></tr>
+    <tr><td>${T('info.temp_k')}</td><td>${fmt(c.temperatureK,0)} ${T('unit.k')}</td></tr>
+    <tr><td>${T('info.diameter')}</td><td>${diameterValue(ratio===null?null:ratio*1391400,0)} ${T('unit.km')} · ${diameterValue(ratio,5)} D☉</td></tr>
+    <tr><td>${ru?'Масса':'Mass'}</td><td>${fmt(c.mass,3)} M☉</td></tr>
+    <tr><td>${T('info.lum')}</td><td>${fmt(c.luminosity,c.luminosity<.001?8:4)} ${T('unit.lsun')}</td></tr>
+    ${axis?`<tr><td>${T('card.semi')}</td><td>${fmt(axis,3)} ${T('unit.au')}</td></tr>`:''}
+    <tr><td>${T('info.distance')}</td><td>${fmt(system.distanceLy)} ${T('unit.ly')}</td></tr>
+    <tr><td>${T('info.planets')}</td><td>${planets.length}</td></tr></table>
+    <div class="chips">${EUStellarView.components(system).map(q=>`<button data-stellar-id="${esc(q.id)}" aria-pressed="${q.id===c.id}">${esc(q.id)} · ${esc(N(q.name))}</button>`).join('')}</div>
+    <div class="sub">${T('info.planets')}</div><div class="chips">${planets.map(p=>`<span>${esc(N(p.designation))}</span>`).join('')||'<span>—</span>'}</div>`;
+  for(const b of info.querySelectorAll('[data-stellar-id]'))b.onclick=()=>browserAdapter.focus({kind:b.dataset.stellarId==='A'?'star':'companion',system,componentId:b.dataset.stellarId});
+  addHostOrbitButtons(system, componentId);
 }
 
 function animate(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
   frameDt = dt;
+  if (richHostView && (richHostView.catalog !== catalog || realisticAppearance
+      || !catalog?.systems.includes(richHostView.system) || !schematicOrbits.hostSnapshot(richHostView.system))) closeRichHost(false);
   // Время реалистичное: тики, не зависят от зума. x1 = 20 тиков/с.
   simTicks += dt * 20 * simSpeed;
   if (now - lastTicksPaint > 140) { lastTicksPaint = now; paintTicks(); }
   if (now - lastInfoLayout > 160) { lastInfoLayout = now; updateInfoSheet(); }
+  if (catalog && realisticAppearance && physicalMapView) {
+    // Catalogs can be replaced by generation, import, Smesharia or a location link.
+    // The overlay owns camera/gestures and drawing; the one simulation clock keeps ticking.
+    if (physicalSelectionCatalog !== catalog || physicalMapPendingOpen) syncPhysicalMapMode();
+    requestAnimationFrame(animate);
+    return;
+  }
   updateFollowHover(dt);
+  constrainCameras();
   const k = 1 - Math.exp(-dt * 7.0);
   const kPos = 1 - Math.exp(-dt * 15.0);
   cam.z *= Math.pow(goal.z / cam.z, k);
@@ -2208,6 +2343,7 @@ function animate(now) {
       cam.x = goal.x; cam.y = goal.y; cam.z = goal.z;
     }
   }
+  constrainCameras();
   draw(now);
   requestAnimationFrame(animate);
 }
@@ -2215,7 +2351,8 @@ function animate(now) {
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
   const mx = e.clientX - innerWidth / 2, my = e.clientY - innerHeight / 2;
-  const nz=Math.max(.04,Math.min(240000,goal.z*Math.exp(-e.deltaY*.0016)));
+  const nz=boundedZoom(goal.z*Math.exp(-e.deltaY*.0016));
+  if(nz===goal.z)return;
   // Точка мира под курсором запоминается ДО зума и удерживается под ним
   // каждый кадр. Иначе камера уезжала вправо-вниз, а вид «выпрямлялся»
   // к центру, вместо приближения строго к курсору.
@@ -2224,11 +2361,57 @@ canvas.addEventListener('wheel', e => {
   goal.z = nz;
 }, { passive:false });
 
+function measurementFrames() {
+  const g=schematicOrbits.geometry,ru=EUI18N.current()==='ru';
+  if (richHostView) {
+    const s = richHostView.system, state = schematicOrbits.hostSnapshot(s);
+    if (state) {
+      const origin = componentWorld(catalog.systems.indexOf(s), s, state.host);
+      const frame = schematicOrbits.measurementFrame(s, g.systemMeasureFrame(s, origin, EUHierarchy.scale(s.stellarHierarchy,s.planets)));
+      return [{ key:'host:'+s.id+':'+state.host, label:N(s.name)+' · '+state.host+' · '+(ru?'условный масштаб, проекция AU':'conditional spacing, projected AU'), frame, weight:1 }];
+    }
+  }
+  const physicalGalaxy=catalog&&(catalog.generationModel==='ClassicClimateV2'||catalog.imported&&['ClassicClimateV3','ClassicClimateV4'].includes(catalog.generationModel));
+  const galaxy={key:physicalGalaxy?'galaxy':'galaxy:schematic',
+    label:physicalGalaxy?(ru?'Галактическая плоскость':'Galactic plane'):(ru?'Схематическая карта':'Schematic map'),
+    frame:physicalGalaxy?g.galaxyMeasureFrame():{projection:'linear',origin:{x:0,y:0},scale:1,flattenY:1,unitKm:1,schematic:true},weight:1};
+  if(!catalog || cam.z<=10)return[galaxy];
+  let nearest=null,best=Infinity;
+  catalog.systems.forEach((s,i)=>{const p=systemPos(i,s),d=Math.hypot(p.x-cam.x,p.y-cam.y);if(d<best){best=d;nearest={s,i,p};}});
+  if(!nearest)return[galaxy];
+  const {s,i,p}=nearest,ref=follow?.system===s?follow:selected?.system===s?selected:null;
+  let body=ref?.planet||null,bodyDistance=Infinity;
+  if(!body)for(const candidate of s.planets){const q=planetPos(i,s,candidate),d=Math.hypot(q.x-cam.x,q.y-cam.y);if(d<bodyDistance){bodyDistance=d;body=candidate;}}
+  const hierarchy=hierarchyFrame(s),usesHierarchy=body&&EUOrbits.hierarchyOrbit(s,body);
+  const origin=body?planetHostWorld(i,s,body):hierarchy?p:primaryWorld(i,s);
+  // Primary/legacy orbits and hierarchy-hosted orbits can use different AU scales.
+  const hierarchyScale=usesHierarchy?EUHierarchy.scale(s.stellarHierarchy,s.planets):!body?hierarchy?.scale:undefined;
+  const frame=schematicOrbits.measurementFrame(s,g.systemMeasureFrame(s,origin,hierarchyScale),body);
+  if(!frame)return[galaxy];
+  const local=smooth(10,55,cam.z)*(1-smooth(3,6,best));
+  const system={key:'system:'+i+':'+(usesHierarchy?'hierarchy':frame.projection)+':'+(body?.orbitHost||'primary'),
+    label:N(s.name)+' · '+(body?N(body.name)+' · ':'')+(ru?'проекция орбиты':'orbit projection'),frame,weight:local};
+  galaxy.weight=1-local;
+  const frames=[galaxy,system];
+  if(cam.z>1500&&body){
+    const q=planetPos(i,s,body),r=planetRadiusUnits(body),distance=Math.hypot(q.x-cam.x,q.y-cam.y);
+    const moonFrame=g.moonMeasureFrame(body,moonSpecsCached(body),q,r);
+    const fraction=moonFrame?smooth(1500,5000,cam.z)*(1-smooth(r*8,r*14,distance)):0;
+    system.weight=local*(1-fraction);
+    if(fraction>0)frames.push({key:'moons:'+i+':'+body.seed,label:N(body.name)+' · '+(ru?'плоскость лун':'moon plane'),frame:moonFrame,weight:local*fraction});
+  }
+  return frames;
+}
+const mapScale=EUMapScale.mount(canvas,{
+  geometry:schematicOrbits.geometry,getCamera:()=>cam,getFrames:measurementFrames,
+  getPointer:()=>({x:pointerX,y:pointerY}),isRussian:()=>EUI18N.current()==='ru',locale:()=>EUI18N.locale()
+});
+
 // Одни и те же обработчики для мыши, пальцев и гибридных устройств.
 const mapTouch = EUMapTouch.attach(canvas, {
   getCamera: () => cam,
-  setCamera: value => { cam = { ...value }; goal = { ...value }; zoomAnchor = null; },
-  minZoom:.04,maxZoom:240000,
+  setCamera: value => { cam=EUOrbits.mapGeometry.clampCamera(value,cameraLimits());goal={...cam};zoomAnchor=null; },
+  minZoom:()=>cameraLimits().minZoom,maxZoom:()=>cameraLimits().maxZoom,
   onActivity: active => { dragging = active; canvas.classList.toggle('drag', active); },
   onGestureStart: type => {
     clearFollow(); zoomAnchor = null; goal = { ...cam };
@@ -2237,11 +2420,14 @@ const mapTouch = EUMapTouch.attach(canvas, {
     document.querySelector('.mobileGestureHint')?.classList.add('hidden');
   },
   onGestureEnd: (x,y,type) => { if(type === 'mouse')hoverBlock = {x,y}; },
-  onTap: clickAt
+  onTap: (x,y,type) => {
+    if(locationPanel?.isArmed()){locationPanel.armPointSelection(false);locationPanel.selectPoint([x,y,0]);return;}
+    clickAt(x,y,type);
+  }
 });
 canvas.addEventListener('pointerleave', () => { pointerX = -1; pointerY = -1; });
 addEventListener('pointermove', e => {
-  if(e.pointerType !== 'mouse')return;
+  if(e.pointerType !== 'mouse'||e.target!==canvas||document.querySelector('dialog[open]'))return;
   pointerX = e.clientX; pointerY = e.clientY;
   if (hoverBlock && Math.hypot(e.clientX - hoverBlock.x, e.clientY - hoverBlock.y) > 6) hoverBlock = null;
 });
@@ -2262,7 +2448,10 @@ try { const saved = parseFloat(localStorage.getItem('eu_ui_scale')); if (saved) 
 try { const saved = parseFloat(localStorage.getItem('eu_mobile_text_scale')); if (saved) setMobileTextScale(saved); } catch (e) {}
 document.getElementById('uiIn').addEventListener('click', () => adaptiveUi.isEnabled()?setMobileTextScale(mobileTextScale*1.10):setUiScale(uiScale*1.12));
 document.getElementById('uiOut').addEventListener('click', () => adaptiveUi.isEnabled()?setMobileTextScale(mobileTextScale/1.10):setUiScale(uiScale/1.12));
-function nudgeZoom(f) { zoomAnchor = null; goal.z = Math.max(0.04, Math.min(20000, goal.z * f)); }
+function nudgeZoom(f) {
+  if (realisticAppearance && physicalMapView?.zoomBy(f)) return;
+  zoomAnchor=null; goal.z=boundedZoom(goal.z*f);
+}
 
 /* ─── Время: ← / ×N / →, центральная кнопка — сброс на ×1 ─────────────────── */
 function speedText(v) { return '×' + String(v); }
@@ -2273,11 +2462,21 @@ function paintTicks(force) {
   el.value = String(Math.round(simTicks));
   el.title = T('time.ticksTitle');
 }
-function setSpeedIndex(i) {
+const TIME_SPEED_KEY = 'eu_time_speed';
+function setSpeedIndex(i, remember = true) {
   speedIndex = Math.max(0, Math.min(SPEED_STEPS.length - 1, i | 0));
   simSpeed = SPEED_STEPS[speedIndex];
+  if (remember) {
+    try { localStorage.setItem(TIME_SPEED_KEY, String(simSpeed)); } catch (e) {}
+  }
   const b = document.getElementById('timeSpeed');
   if (b) { b.textContent = speedText(simSpeed); b.setAttribute('aria-label', '×' + simSpeed); }
+}
+function restoreTimeSpeed() {
+  let saved = null;
+  try { saved = localStorage.getItem(TIME_SPEED_KEY); } catch (e) {}
+  const index = saved === null ? -1 : SPEED_STEPS.indexOf(Number(saved));
+  setSpeedIndex(index < 0 ? SPEED_STEPS.indexOf(1) : index, false);
 }
 function commitTicks() {
   const el = document.getElementById('timeTicksInput');
@@ -2314,12 +2513,8 @@ function applyOrbitMode(realistic, remember) {
   if (remember !== false) {
     try { localStorage.setItem(ORBIT_MODE_KEY, on ? 'realistic' : 'conditional'); } catch (e) {}
   }
-  if (selected) {
-    if (selected.kind === 'planet' || selected.kind === 'moon') showPlanet(selected.planet, selected.system);
-    else if (selected.kind === 'star') showStar(selected.system);
-    else if (selected.kind === 'system') showSystem(selected.system);
-  }
-  draw(performance.now());
+  if (!realisticAppearance || info.style.display === 'flex') showSelectedCard();
+  if (!realisticAppearance) draw(performance.now());
 }
 function initOrbitMode() {
   let saved = null;
@@ -2329,11 +2524,54 @@ function initOrbitMode() {
   if (btn) btn.addEventListener('click', () => {
     const turningOn = !EUOrbits.isRealistic();
     applyOrbitMode(turningOn, true);
-    // Первое включение реалистичного — всегда ×1.
-    if (turningOn) setSpeedIndex(SPEED_STEPS.indexOf(1));
   });
 }
+function updateAppearanceModeButton() {
+  const btn = document.getElementById('appearanceMode');
+  if (!btn) return;
+  const en = EUI18N.current() === 'en';
+  const label = en
+    ? (realisticAppearance ? 'View · Physical' : 'View · Conditional')
+    : (realisticAppearance ? 'Вид · Физический' : 'Вид · Условный');
+  btn.querySelector('span').textContent = label;
+  btn.classList.toggle('is-realistic', realisticAppearance);
+  btn.setAttribute('aria-pressed', String(realisticAppearance));
+  btn.title = en
+    ? 'Toggle linear physical-distance map. Body radii and distances share one scale; time mode is independent.'
+    : 'Переключить линейную физическую карту. Радиусы тел и расстояния имеют общий масштаб; режим времени независим.';
+}
+function applyAppearanceMode(realistic, remember, focusEntry) {
+  if (richHostView) closeRichHost(false);
+  realisticAppearance = !!realistic;
+  updateAppearanceModeButton();
+  if (remember !== false) {
+    try { localStorage.setItem(APPEARANCE_MODE_KEY, realisticAppearance ? 'realistic' : 'conditional'); } catch (_) {}
+  }
+  if (realisticAppearance) {
+    // Resolve against this catalog, not an index/key retained from the previous seed.
+    const entry = catalog ? physicalEntryForSelection(focusEntry || (selectedHole ? {hole:selectedHole.hole} : selected)) : null;
+    physicalSelectionCatalog = catalog;
+    physicalSelectionEntry = entry;
+    physicalMapPendingOpen = true;
+    syncPhysicalMapMode();
+    return;
+  }
+  const restore = physicalSelectionCatalog === catalog ? physicalSelectionEntry : null;
+  physicalMapPendingOpen = false;
+  closingPhysicalMapFromControl = true;
+  try { physicalMapView?.close(); } finally { closingPhysicalMapFromControl = false; }
+  if (restore && !EUCompactHostView.isEntry(restore)) browserAdapter.focus(restore);
+  else if (catalog) { selected = selectedHole = null; clearFollow(); zoomAnchor = null; info.style.display = 'none'; goal = {x:0,y:0,z:fitGalaxy()}; }
+  draw(performance.now());
+}
+const appearanceModeButton = document.getElementById('appearanceMode');
+if (appearanceModeButton) appearanceModeButton.addEventListener('click', () => {
+  adaptiveUi.setMenuOpen(false);
+  applyAppearanceMode(!realisticAppearance, true);
+});
+updateAppearanceModeButton();
 window.addEventListener('eu-lang', () => {
+  updateAppearanceModeButton();
   const btn = document.getElementById('orbitMode');
   if (!btn) return;
   btn.innerHTML = '<span>' + esc(EUI18N.t(EUOrbits.isRealistic() ? 'time.mode.realistic' : 'time.mode.conditional')) + '</span>';
@@ -2343,13 +2581,13 @@ initOrbitMode();
 if (timeBack) timeBack.addEventListener('click', () => setSpeedIndex(speedIndex - 1));
 if (timeFwd) timeFwd.addEventListener('click', () => setSpeedIndex(speedIndex + 1));
 // Клик по центру — ровно ×1, как просил заказчик (не «следующий шаг»).
-if (timeSpeedBtn) timeSpeedBtn.addEventListener('click', () => setSpeedIndex(2));
+if (timeSpeedBtn) timeSpeedBtn.addEventListener('click', () => { setSpeedIndex(2); if(adaptiveUi.isEnabled())adaptiveUi.showTime(); });
 if (timeTicksInput) {
   timeTicksInput.addEventListener('change', commitTicks);
   timeTicksInput.addEventListener('blur', commitTicks);
   timeTicksInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); timeTicksInput.blur(); } });
 }
-setSpeedIndex(2);
+restoreTimeSpeed();
 
 /* Адаптивна только раскладка: canvas, каталог, камера, время и обработчики — одни. */
 const adaptiveUi = EUAdaptiveUI.mount({
@@ -2357,6 +2595,10 @@ const adaptiveUi = EUAdaptiveUI.mount({
   enabled: window.euCompactLayout(),
   getSeed: () => catalog?.worldSeed || seedInput.value,
   getSpeed: () => simSpeed,
+  getTicks: () => simTicks,
+  setTicks: value => { if(Number.isFinite(value)&&value>=0){simTicks=value;paintTicks(true);} },
+  mapElement: canvas,
+  isEmptyMapPoint: (x,y) => !pickMapBody(x,y,true) && !(cam.z<160&&pickBlackHole(x,y)) && !pickOrbit(x,y),
   hasSelection: () => !!(selected || selectedHole),
   isSeedValid: () => parseSeed(seedInput.value) !== null,
   cancelGestures: () => mapTouch.cancel(),
@@ -2404,17 +2646,11 @@ function showToast(msg, isError) {
 }
 
 /* ─── Чёрные дыры: отдельный слой галактического LOD, не системы ──────────── */
-const BH_IMAGES = {};
-for (const name of ['black_hole.png', 'dark_black_hole.png', 'reversed_rare_black_hole.png']) {
-  const im = new Image();
-  im.src = 'assets/blackholes/' + name;
-  BH_IMAGES[name] = im;
-}
 let blackHoleCache = null, blackHoleCacheFor = null;
 function blackHoleList() {
   if (!catalog) return [];
   if (blackHoleCacheFor !== catalog) {
-    blackHoleCache = EUOrbits.blackHoles(catalog);
+    blackHoleCache = EUOrbits.blackHoles(catalog).map(h=>({...h,world:EUOrbits.galaxyWorld(h.xLy,h.zLy,true)}));
     blackHoleCacheFor = catalog;
   }
   return blackHoleCache;
@@ -2432,96 +2668,58 @@ function pickBlackHole(sx, sy) {
   });
   return best;
 }
-function drawBlackHoles(alpha, now) {
-  const list = blackHoleList();
-  list.forEach((h, i) => {
-    const x = screenX(h.world.x), y = screenY(h.world.y);
-    if (x < -80 || y < -80 || x > innerWidth + 80 || y > innerHeight + 80) return;
-    const selectedNow = !!(selectedHole && selectedHole.hole.id === h.id);
-    const profile=EUBlackHole.profile(h,catalog.worldSeed);
-    const r = selectedNow ? Math.min(220,Math.max(blackHoleScreenSize(),Math.sqrt(profile.schwarzschildKm)*cam.z*.000035)) : blackHoleScreenSize();
-    const img = BH_IMAGES[h.texture];
-    ctx.save();
-    // аккреционный ореол
-    ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(x, y, r * 0.15, x, y, r * 3.4);
-    g.addColorStop(0,profile.diskColor);ctx.globalAlpha=.20*alpha;
-    g.addColorStop(0.45,profile.diskTemperatureK>11000?'rgba(125,165,255,.10)':'rgba(255,142,70,.10)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, r * 3.4, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-    ctx.save();
-    // Слои вокруг горизонта — ГРАДИЕНТАМИ, а не PNG: у darkhalo.png фон был
-    // светлый и непрозрачный, поэтому вокруг дыры появлялся белый квадрат.
-    // Градиент заканчивается ровно нулём, у квадрата шансов нет.
-    const gHalo = ctx.createRadialGradient(x, y, r * 0.35, x, y, r * 5.4);
-    gHalo.addColorStop(0, 'rgba(255,236,206,' + (0.16 * alpha) + ')');
-    gHalo.addColorStop(0.55, 'rgba(198,180,255,' + (0.055 * alpha) + ')');
-    gHalo.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = gHalo;
-    ctx.beginPath(); ctx.arc(x, y, r * 5.4, 0, Math.PI * 2); ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-    if(selectedNow&&r>24){
-      // Cheap lensing cue: warped background arcs only; no full-screen framebuffer copy.
-      ctx.save();ctx.globalAlpha=alpha*.23;ctx.strokeStyle=profile.diskColor;ctx.lineWidth=Math.max(1,r*.025);
-      for(let k=0;k<5;k++){ctx.beginPath();ctx.ellipse(x,y,r*(1.45+k*.16),r*(.28+k*.05),-.32+k*.015,Math.PI*.05,Math.PI*.95);ctx.stroke();ctx.beginPath();ctx.ellipse(x,y,r*(1.45+k*.16),r*(.28+k*.05),-.32+k*.015,Math.PI*1.05,Math.PI*1.95);ctx.stroke();}
-      ctx.restore();
+function drawBlackHoles(alpha) {
+  // A schematic locator, not a view of accreting gas. It needs no texture to load.
+  // A hole's mass, spin or the distance of the nearest star alone does not imply luminosity.
+  ctx.save();
+  ctx.font = '10.5px "Segoe UI",system-ui'; ctx.textAlign = 'left';
+  blackHoleList().forEach((hole, i) => {
+    const x = screenX(hole.world.x), y = screenY(hole.world.y), r = blackHoleScreenSize();
+    if (x < -40 || y < -40 || x > innerWidth + 40 || y > innerHeight + 40) return;
+    const chosen = selectedHole?.hole.id === hole.id;
+    ctx.globalAlpha = alpha; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+    // Short ticks and the label belong to the map legend; there is no luminous ring.
+    ctx.strokeStyle = chosen ? '#ffe6b0' : '#99a5b8'; ctx.lineWidth = 1; ctx.beginPath();
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      ctx.moveTo(x+dx*(r+1),y+dy*(r+1)); ctx.lineTo(x+dx*(r+4),y+dy*(r+4));
     }
-    // Тёмный ореол у самого горизонта: мягкая виньетка, тоже без краёв.
-    const gDark = ctx.createRadialGradient(x, y, r * 0.9, x, y, r * 2.4);
-    gDark.addColorStop(0, 'rgba(2,3,10,' + (0.55 * alpha) + ')');
-    gDark.addColorStop(1, 'rgba(2,3,10,0)');
-    ctx.fillStyle = gDark;
-    ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = alpha * 0.96;
-    if (img && img.complete && img.naturalWidth) {
-      ctx.drawImage(img, x - r * 2.1, y - r * 2.1, r * 4.2, r * 4.2);
-    } else {
-      // Процедурный fallback: диск + наклонное кольцо.
-      ctx.fillStyle = '#02030a';
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,206,140,' + (0.55 * alpha) + ')';
-      ctx.lineWidth = Math.max(1, r * 0.22);
-      ctx.beginPath(); ctx.ellipse(x, y, r * 1.9, r * 0.62, -0.35, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = 'rgba(190,160,255,' + (0.55 * alpha) + ')';
-      ctx.beginPath(); ctx.arc(x, y, r * 0.42, 0, Math.PI * 2); ctx.fill();
-    }
-    if (selectedNow) {
-      ctx.globalAlpha = 1; ctx.strokeStyle = '#ffe6b0'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(x, y, r + 7, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.globalAlpha = alpha * 0.9;
-    ctx.font = '10.5px "Segoe UI",system-ui';
-    ctx.textAlign = 'left'; ctx.fillStyle = '#d9c9ff';
-    ctx.fillText('BH-' + (i + 1), x + r + 6, y + 3.5);
-    ctx.restore();
+    ctx.stroke(); ctx.fillStyle = chosen ? '#ffe6b0' : '#bbc7d8';
+    ctx.fillText(hole.name ? N(hole.name) : 'BH-' + (i+1), x+r+7, y+3);
   });
+  ctx.restore();
 }
-function showBlackHole(entry) {
+function showBlackHole(entry, navigate = true) {
   const h = entry.hole;
+  const profile = EUBlackHole.profile(h,catalog.worldSeed);
+  const unavailable = EUI18N.current()==='ru'?'Неизвестно':'Unknown';
+  const physical = (value,format) => typeof value==='number'&&Number.isFinite(value)?esc(format(value)):unavailable;
   const near = EUOrbits.nearestSystemLy(h, catalog.systems, catalog.worldSeed);
-  selected=null;selectedHole=entry;goal={x:h.world.x,y:h.world.y,z:Math.min(60000,Math.max(800,cam.z*8))};
+  if (navigate) {
+    clearFollow(); zoomAnchor=null; selected=null; selectedHole=entry;
+    goal={x:h.world.x,y:h.world.y,z:boundedZoom(Math.max(800,cam.z*8))};
+  }
   info.style.display = 'flex';
   info.classList.remove('expanded');
   const ru = EUI18N.current() === 'ru';
   info.innerHTML = `
     <h2>${esc(N(h.name)) || ((T('card.blackHole')) + (entry.index + 1))}</h2>
     ${originBadge('hole',h,null)}
-    <div class="sub">${T('card.galaxyObject')} · не система</div>
+    <div class="sub">${T('card.galaxyObject')} · ${T('card.notSystem')}</div>
+    <div class="sub">${esc(T('object.black_hole.description'))}</div>
     <table>
       <tr><td>${T('card.coords')}</td><td>x ${h.xLy.toFixed(1)} · y ${h.yLy.toFixed(1)} · z ${h.zLy.toFixed(1)} ${T('unit.ly')}</td></tr>
       <tr><td>${T('card.nearest')}</td><td>${near ? esc(N(near.system.name)) + ' · ' + near.distanceLy.toFixed(1) + ' ' + T('unit.ly') : '—'}</td></tr>
-      <tr><td>${ru?'Масса':'Mass'}</td><td>${EUBlackHole.profile(h,catalog.worldSeed).massSolar.toExponential(3)} M☉</td></tr>
-      <tr><td>${ru?'Радиус Шварцшильда':'Schwarzschild radius'}</td><td>${EUBlackHole.profile(h,catalog.worldSeed).schwarzschildKm.toLocaleString(EUI18N.locale(),{maximumFractionDigits:0})} km</td></tr>
-      <tr><td>${ru?'Безразмерный спин':'Dimensionless spin'}</td><td>${EUBlackHole.profile(h,catalog.worldSeed).spin.toFixed(3)}</td></tr>
-      <tr><td>${ru?'Аккреция · модель':'Accretion · model'}</td><td>${EUBlackHole.profile(h,catalog.worldSeed).accretion.toFixed(3)} Edd.</td></tr>
-      <tr><td>${ru?'Температура диска':'Disk temperature'}</td><td>${Math.round(EUBlackHole.profile(h,catalog.worldSeed).diskTemperatureK).toLocaleString(EUI18N.locale())} K</td></tr>
-      <tr><td>${T('card.texture')}</td><td>${esc(h.texture)}</td></tr>
+      <tr><td>${ru?'Масса':'Mass'}</td><td>${physical(profile.massSolar,n=>n.toExponential(3)+' M☉')}</td></tr>
+      <tr><td>${ru?'Радиус Шварцшильда':'Schwarzschild radius'}</td><td>${physical(profile.schwarzschildKm,n=>n.toLocaleString(EUI18N.locale(),{maximumFractionDigits:0})+' km')}${profile.provenance.schwarzschildKm==='derived_from_supplied_mass'?(ru?' · расчёт по массе':' · derived from mass'):''}</td></tr>
+      <tr><td>${ru?'Безразмерный спин':'Dimensionless spin'}</td><td>${physical(profile.spin,n=>n.toFixed(3))}</td></tr>
+      <tr><td>${ru?'Аккреция · значение каталога':'Accretion · supplied value'}</td><td>${physical(profile.accretion,n=>n.toLocaleString(EUI18N.locale(),{maximumSignificantDigits:6}))}</td></tr>
+      <tr><td>${ru?'Питание газом':'Gas supply'}</td><td>${profile.gasSupplyStatus==='unknown'?(ru?'Неизвестно':'Unknown'):profile.gasSupplyStatus==='explicit_zero'?(ru?'Явно указан ноль':'Explicit zero supplied'):(ru?'Указано в исходных данных':'Supplied in source data')}</td></tr>
+      <tr><td>${ru?'Температура диска':'Disk temperature'}</td><td>${physical(profile.diskTemperatureK,n=>n.toLocaleString(EUI18N.locale(),{maximumSignificantDigits:6})+' K')}</td></tr>
       <tr><td>${T('card.source')}</td><td>${h.real ? (T('card.worldCatalog')) : (T('card.previewSeed'))}</td></tr>
     </table>
-    <div class="sub">${T('card.distanceNote')}</div>`;
+    <div class="sub">${T('card.distanceNote')}</div>
+    <div class="sub">${ru?'Поля взяты из исходных данных или явно отмеченного расчёта; неизвестные параметры не подставляются по ID. Условный маркер не доказывает наличие светящегося газа.':'Fields come from supplied data or a labelled calculation; unavailable parameters are not assigned from the ID. A schematic marker does not establish luminous gas.'}</div>`;
 }
 
 /* ─── Выбор орбиты кликом по линии (не только по планете) ────────────────── */
@@ -2536,11 +2734,10 @@ function pickOrbit(sx, sy) {
   if (!catalog || cam.z < 45) return null;
   let best = null, bestD = 8;
   for (const [i, s] of catalog.systems.entries()) {
-    const sp = systemPos(i, s);
-    const ox = screenX(sp.x), oy = screenY(sp.y);
-    if (ox < -4000 || oy < -4000 || ox > innerWidth + 4000 || oy > innerHeight + 4000) continue;
     for (const p of s.planets) {
-      const path = EUOrbits.orbitPath(s, p);
+      const sp = planetHostWorld(i, s, p);
+      const ox = screenX(sp.x), oy = screenY(sp.y);
+      const path = schematicOrbits.orbitPath(s, p);
       if (!path) continue;
       for (let q = 0; q + 3 < path.length; q += 2) {
         const x1 = ox + path[q] * cam.z, y1 = oy + path[q + 1] * cam.z;
@@ -2556,13 +2753,24 @@ function pickOrbit(sx, sy) {
 }
 
 /* ─── Импорт реального каталога мира (JSON schemaVersion 2) ───────────────── */
-function importCatalogJson(json) {
-  // Сначала проверяем числа/seed/period, только потом трогаем текущий мир.
+function importCatalogJson(json, snapshotId = '') {
+  // Валидация и сохранение снимка завершаются до изменения активного мира.
   EUOrbits.validateServerCatalog(json);
   const next = EUOrbits.adaptServerCatalog(json);
-  if (!next.systems.length) throw new Error('пустой каталог');
+  // Compact-host exports intentionally have no synthetic ordinary System. Keep
+  // rejecting a truly empty legacy catalog, but accept an explicit validated
+  // compactHostPlanets section (including its explicit empty form).
+  if (!next.systems.length && next.compactHostPlanets === undefined) throw new Error('пустой каталог');
+  const id = snapshotId || EUCatalogHandoff.save(json);
   catalog = next;
+  catalogSnapshotId = id;
+  selectedGenerationModel = EUCatalogHandoff.modelOf(json);
+  showSmesharia = !!json.smesharia;
+  document.getElementById('smeshariaVersion').checked = showSmesharia;
+  document.getElementById('smeshariaWrap').classList.toggle('on', showSmesharia);
+  syncCatalogLinks();
   MOON_CACHE.clear();
+  MOON_RENDER_CACHE = new WeakMap();
   blackHoleCacheFor = null;
   // Синтетические тики не притворяются временем мира: стартуем с 0.
   simTicks = next.dayTimeTicksSynthetic ? 0 : (next.dayTimeTicks > 0 ? next.dayTimeTicks : 0);
@@ -2591,7 +2799,7 @@ if (importBtn && importFile) {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
     try {
-      importCatalogJson(JSON.parse(await f.text()));
+      importCatalogJson(EUCatalogHandoff.parse(await f.text()));
     } catch (err) {
       const msg = err && err.message ? err.message : 'ошибка JSON';
       seedLabel.textContent = T('seed.import') + ': ' + msg;
@@ -2621,22 +2829,28 @@ document.getElementById('smeshariaVersion').addEventListener('change', () => {
   const box = document.getElementById('smeshariaVersion');
   const want = box.checked;
   if (transitioning) { box.checked = showSmesharia; return; } // переход не рвём
+  if (catalog?.imported) {
+    box.checked = showSmesharia;
+    showToast(EUI18N.current() === 'en' ? 'Imported world: generate a new preview to change its settings.' : 'Импортированный мир: для изменения настроек создайте новый предпросмотр.', true);
+    return;
+  }
   document.getElementById('smeshariaWrap').classList.toggle('on', want);
   runTransition(async () => {
     showSmesharia = want;
     const seed = BigInt(catalog.worldSeed);
-    catalog = await EUGenerator.generateCatalog(seed, { smesharia: showSmesharia });
+    catalog = await EUGenerator.generateCatalog(seed, { smesharia: showSmesharia, generationModel: selectedGenerationModel });
     selected = null; info.style.display = 'none'; results.innerHTML = ''; results.style.display = 'none';
     selectedHole=null;blackHoleCacheFor=null;MOON_CACHE.clear();MOON_RENDER_CACHE=new WeakMap();
     follow=null;zoomAnchor=null;hoverBlock=null;hoverKey='';hoverMs=0;stars=makeStars(seed);nebulae=makeNebula(seed);
     const fit=fitGalaxy();goal={x:0,y:0,z:fit};cam={x:0,y:0,z:fit};pointerX=pointerY=-1;
-    const url = new URL(location.href);
-    url.searchParams.set('seed', seed.toString());
-    url.searchParams.set('smesh', showSmesharia ? '1' : '0');
-    history.replaceState(null, '', url);
+    catalogSnapshotId = '';
+    syncCatalogLinks();
   });
 });
 document.getElementById('galaxy').addEventListener('click', () => {
+  if (!catalog) return;
+  if (richHostView) closeRichHost(false);
+  if (realisticAppearance && physicalMapView) { physicalMapView.reset(true); return; }
   selected = null; selectedHole = null; info.style.display='none';
   clearFollow(); zoomAnchor = null;
   goal = { x: 0, y: 0, z: fitGalaxy() };
@@ -2653,7 +2867,7 @@ addEventListener('keydown', e => { if(document.querySelector('dialog[open]'))ret
 search.addEventListener('input', () => {
   const q = search.value.trim().toLowerCase();
   results.innerHTML = '';
-  if (!q) { results.style.display = 'none'; return; }
+  if (!q || !catalog) { results.style.display = 'none'; return; }
   const hits = [];
   // Ищем и по русскому имени из данных, и по английскому — иначе в EN-режиме
   // запрос «Earth» не нашёл бы Землю.
@@ -2673,8 +2887,7 @@ search.addEventListener('input', () => {
     d.onclick = () => {
       results.style.display = 'none';
       const idx = catalog.systems.indexOf(hit.sys);
-      if (hit.planet) focusPlanet(idx, hit.sys, hit.planet);
-      else focusSystem(idx, hit.sys);
+      browserAdapter.focus({kind:hit.planet?'planet':'system', si:idx, system:hit.sys, planet:hit.planet});
     };
     results.appendChild(d);
   }
@@ -2685,32 +2898,384 @@ addEventListener('click', e => { if (!e.target.closest('#searchWrap')) results.s
 const browserAdapter={
  catalog:()=>catalog,ticks:()=>simTicks,name:x=>N(x),biome:x=>EUI18N.biome(x),star:key=>starAppearance(key),starName:key=>starDisplayName(key),mass:key=>EUBinary.mass(key),
  moons:p=>moonSpecsCached(p),holes:()=>blackHoleList(),holeProfile:(h,seed)=>EUBlackHole.profile(h,seed),
- systemLy:(seed,index,d,s)=>EUOrbits.javaSystemLy(seed,index,d,['ClassicClimateV2','ClassicClimateV3'].includes(s?.generationModel)),binary:(s,t)=>EUBinary.at(s,t,EUOrbits.isRealistic()),planetAu:(s,p,t)=>EUOrbits.physicalPosition(s,p,t),moonAngle:(m,t)=>EUOrbits.moonAngle(m,t),
+ systemLy:(seed,index,d,s)=>EUOrbits.javaSystemLy(seed,index,d,['ClassicClimateV2','ClassicClimateV3','ClassicClimateV4'].includes(s?.generationModel)),binary:(s,t)=>EUBinary.at(s,t,EUOrbits.isRealistic()),planetAu:(s,p,t)=>EUOrbits.physicalPosition(s,p,t),moonAngle:(m,t)=>EUOrbits.moonAngle(m,t),
  referenceKey:db=>{
   if(selectedHole)return 'hole:'+selectedHole.hole.id;
-  const ref=follow||selected;if(ref?.system){const si=catalog.systems.indexOf(ref.system),pi=ref.planet?ref.system.planets.indexOf(ref.planet):-1,rk=physRole(ref);
+  const ref=follow||selected;
+  if(EUCompactHostView.isEntry(ref))return EUCompactHostView.location(ref,catalog)?ref.key:null;
+  if(physRole(ref)==='attachment')return ref.key;
+   if(ref?.system){const si=catalog.systems.indexOf(ref.system),pi=ref.planet?ref.system.planets.indexOf(ref.planet):-1,rk=physRole(ref);
    if(rk==='moon')return `moon:${si}:${pi}:${ref.moon.index}`;
    if(rk==='planet')return `planet:${si}:${pi}`;
-   if(rk==='companion')return 'companion:'+si;
+   if(rk==='companion')return 'companion:'+si+((ref.componentId&&ref.componentId!=='B')?':'+ref.componentId:'');
    return(rk==='system'?'system:':'star:')+si;
   }
   return db.entries.find(e=>e.kind==='planet'&&/^(земля|earth)$/i.test(e.name))?.key||'system:0';
  },
  beforeOpen:()=>adaptiveUi.setMenuOpen(false),
  focus:e=>{
+   e={...e,kind:e.role||e.kind};
   clearFollow();zoomAnchor=null;selectedHole=null;
-  if(e.kind==='hole'){showBlackHole({hole:e.hole,index:e.hi});return;}
+  if(e.kind==='attachment'){
+     const target=compactMap.focus(e); if(!target)return;
+     selected={...e,index:e.si}; goal={...target,z:boundedZoom(target.z)}; setFollow(selected,'center'); showSelectedCard(); return;
+   }
+   if(e.kind==='hole'){showBlackHole({hole:e.hole,index:e.hi});return;}
   if(e.kind==='system'){focusSystem(e.si,e.system);return;}
   if(e.kind==='star'){focusStar(e.si,e.system);return;}
   if(e.kind==='planet'){focusPlanet(e.si,e.system,e.planet);return;}
   selectedHole=null;
-  if(e.kind==='companion'){selected={kind:'companion',system:e.system,index:e.si};setFollow(selected,'center');goal.z=Math.min(60000,Math.min(innerWidth,innerHeight)*.22/starRadiusUnits({star:e.system.companion.star}));showCompanion(e.system);return;}
+  if(e.kind==='companion'){focusStar(e.si,e.system,e.componentId||'B');return;}
   if(e.kind==='moon'){selected={kind:'moon',system:e.system,planet:e.planet,moon:e.moon,index:e.si};const w=moonWorld(e.si,e.system,e.planet,e.moon),mr=planetRadiusUnits(e.planet)*e.moon.radiusKm/Math.max(500,6371*e.planet.diameterEarth)*1.4;goal={x:w.x,y:w.y,z:Math.min(240000,Math.min(innerWidth,innerHeight)*.32/Math.max(.00002,mr))};setFollow(selected,'center');showMoon(e.moon,e.planet,e.system);}
  }
 };
 const starBrowser=EUStarBrowser.mount(browserAdapter);
 const cardNavigation=EUCardNavigation.mount(browserAdapter,()=>selected);
+const focusCatalogObject=browserAdapter.focus;
+function physicalEntryForSelection(ref) {
+  if (!ref || !catalog) return null;
+  const {byKey} = EUObjectIndex.index(catalog, browserAdapter);
+  if (EUCompactHostView.isEntry(ref)) {
+    const current = byKey.get(ref.key);
+    return current && EUCompactHostView.isEntry(current) && current.role === ref.role
+      && current.compactRecord === ref.compactRecord && current.planet === ref.planet
+      && current.moon === ref.moon && current.profile === ref.profile ? current : null;
+  }
+  if (ref.system && !catalog.systems.includes(ref.system)) return null;
+  if (ref.planet && !ref.system?.planets.includes(ref.planet)) return null;
+  const hole = ref.hole || ref.hostHole;
+  if (hole && !blackHoleList().some(h => h.id === hole.id && h.xLy === hole.xLy && h.yLy === hole.yLy && h.zLy === hole.zLy
+      && (hole.worldSeed == null || String(hole.worldSeed) === String(catalog.worldSeed)))) return null;
+  if (ref.key) return byKey.get(ref.key) || null;
+  if (ref.hole) return byKey.get('hole:' + ref.hole.id) || null;
+  const role = physRole(ref), si = catalog.systems.indexOf(ref.system);
+  if (si < 0) return null;
+  const pi = ref.planet ? ref.system.planets.indexOf(ref.planet) : -1;
+  const key = role === 'moon' ? `moon:${si}:${pi}:${ref.moon.index}`
+    : role === 'planet' ? `planet:${si}:${pi}`
+    : role === 'companion' ? 'companion:' + si + (ref.componentId && ref.componentId !== 'B' ? ':' + ref.componentId : '')
+    : (role === 'system' ? 'system:' : 'star:') + si;
+  return byKey.get(key) || null;
+}
+function selectPhysicalEntry(entry, details = false) {
+  if (!realisticAppearance || !catalog) return;
+  physicalSelectionEntry = entry;
+  physicalSelectionCatalog = catalog;
+  clearFollow(); zoomAnchor = null;
+  const role = physRole(entry);
+  selectedHole = role === 'hole' ? { hole:entry.hole, index:entry.hi } : null;
+  selected = !entry || selectedHole ? null : { ...entry, kind:role, index:entry.si };
+  if (details && entry) showSelectedCard();
+  else info.style.display = 'none';
+  if (locationPanel) locationPanel.update(entry);
+}
+function showCompactCard(reference) {
+  const entry = physicalEntryForSelection(reference);
+  if (!entry || !EUCompactHostView.isEntry(entry)) return false;
+  const ru = EUI18N.current() === 'ru', l = (r, e) => ru ? r : e;
+  const unknown = l('Неизвестно', 'Unknown');
+  const fmt = value => typeof value === 'number' && Number.isFinite(value)
+    ? value.toLocaleString(EUI18N.locale(), { maximumSignificantDigits: 10 }) : unknown;
+  const exact = value => value == null ? unknown : String(value);
+  const node = (tag, value) => { const n = document.createElement(tag); if (value != null) n.textContent = String(value); return n; };
+  const record = entry.compactRecord, profile = entry.profile;
+  const moon = entry.role === 'compact_moon' ? entry.moon : null;
+  const body = entry.role === 'compact_planet' ? entry.planet : moon;
+  const section = catalog.compactHostPlanets;
+  const host = section.hosts.find(h => h.id === entry.hostId);
+  const kindNames = {
+    neutron_star: l('Нейтронная звезда', 'Neutron star'), pulsar: l('Пульсар', 'Pulsar'),
+    white_dwarf: l('Белый карлик', 'White dwarf'), magnetar: l('Магнетар', 'Magnetar'), star: l('Звезда', 'Star')
+  };
+  const title = node('h2', N(entry.name || entry.id)); title.dataset.compactCard = entry.key;
+  const type = body ? (moon ? l('Луна', 'Moon') : l('Планета', 'Planet'))
+    : profile ? kindNames[profile.kind] : l('Барицентр', 'Barycentre');
+  const subtitle = node('div', type + ' · ' + entry.id); subtitle.className = 'sub';
+  const table = node('table');
+  const row = (key, label, value) => {
+    const tr = node('tr'); tr.dataset.compactField = key;
+    tr.append(node('td', label), node('td', value)); table.append(tr);
+  };
+  row('root', l('Корень системы', 'System root'), entry.compactRootId);
+  row('host', l('Центр орбиты', 'Orbit host'), entry.hostId);
+  if (profile) {
+    row('kind', T('card.type'), kindNames[profile.kind] || profile.kind);
+    row('massSolar', l('Масса', 'Mass'), fmt(profile.massSolar) + ' M☉');
+    row('radiusKm', l('Радиус', 'Radius'), fmt(profile.radiusKm) + ' ' + T('unit.km'));
+    row('temperatureK', T('info.temperature'), profile.tempK > 0 ? fmt(profile.tempK) + ' K' : unknown);
+    row('magneticGauss', l('Магнитное поле', 'Magnetic field'), fmt(profile.magneticGauss) + ' ' + l('Гс', 'G'));
+    row('luminositySolar', l('Светимость', 'Luminosity'), profile.luminositySolar == null ? unknown : fmt(profile.luminositySolar) + ' L☉');
+  } else if (!body) {
+    row('massSolar', l('Суммарная масса', 'Total mass'), fmt(entry.mass) + ' M☉');
+    row('leftHost', l('Левый компонент', 'Left component'), record.ref.leftHostId);
+    row('rightHost', l('Правый компонент', 'Right component'), record.ref.rightHostId);
+  }
+  if (body) {
+    row('category', T('card.type'), body.category);
+    row('archetype', l('Архетип поверхности', 'Surface archetype'), body.archetype);
+    row('radiusKm', l('Радиус', 'Radius'), fmt(entry.radiusKm) + ' ' + T('unit.km'));
+    if (!moon) row('massSolar', l('Масса', 'Mass'), fmt(record.massSolar) + ' M☉');
+    row('gravity', T('info.gravity'), fmt(body.gravity) + ' ' + T('unit.g'));
+    row('temperatureC', T('info.temperature'), fmt(body.temperatureC) + ' ' + T('unit.c'));
+    row('radiation', T('info.radiation'), fmt(body.radiation));
+    row('atmosphere', T('info.atmosphere'), body.atmosphere);
+    row('composition', T('atm.composition'), body.composition.join(', ') || '—');
+    row('biomes', T('info.biomes'), body.biomes.map(b => EUI18N.biome(b)).join(', ') || '—');
+    row('landing', l('Посадка', 'Landing'), typeof entry.land === 'boolean' ? T(entry.land ? 'yes' : 'no') : unknown);
+    if (!moon) {
+      row('magneticGauss', l('Магнитное поле', 'Magnetic field'), fmt(body.magneticGauss) + ' ' + l('Гс', 'G'));
+      row('rings', T('info.rings'), T(body.rings ? 'yes' : 'no'));
+      row('moons', T('info.moons'), exact(body.moons));
+      row('seed', T('info.seed'), body.seed);
+    } else {
+      row('moonDistanceKm', l('Расстояние от планеты', 'Distance from planet'), fmt(moon.distanceKm) + ' ' + T('unit.km'));
+      row('moonPeriodTicks', l('Период луны (условный), тики', 'Moon period (conditional), ticks'), moon.periodTicks);
+    }
+  }
+  const orbit = body ? record.body.orbitalElements : record.binaryOrbit;
+  if (orbit) {
+    const prefix = moon ? l('Орбита родительской планеты: ', 'Parent planet orbit: ') : '';
+    for (const [key, label, unit] of [
+      ['meanRadiusAu', l('Средний радиус', 'Mean radius'), ' AU'],
+      ['semiMajorAxisAu', l('Большая полуось', 'Semi-major axis'), ' AU'],
+      ['eccentricity', l('Эксцентриситет', 'Eccentricity'), ''],
+      ['inclinationDeg', l('Наклонение', 'Inclination'), '°'],
+      ['ascendingNodeDeg', l('Долгота восходящего узла', 'Ascending node'), '°'],
+      ['argumentPeriapsisDeg', l('Аргумент перицентра', 'Argument of periapsis'), '°'],
+      ['epochTicks', l('Эпоха, тики', 'Epoch, ticks'), ''],
+      ['periodTicks', l('Период (условный), тики', 'Period (conditional), ticks'), ''],
+      ['realPeriodTicks', l('Период (физический), тики', 'Period (physical), ticks'), ''],
+      ['centralMassSolar', l('Масса центра', 'Central mass'), ' M☉'],
+      ['orbitingMassSolar', l('Масса обращающегося тела', 'Orbiting mass'), ' M☉'],
+      ['frame', l('Система отсчёта', 'Reference frame'), '']
+    ]) if (orbit[key] !== undefined) row(key, prefix + label, exact(orbit[key]) + unit);
+  }
+  const children = [title, subtitle, table];
+  if (profile && ['white_dwarf','neutron_star','pulsar','magnetar'].includes(profile.kind)) {
+    const description = node('div', T('object.'+profile.kind+'.description')); description.className = 'sub';
+    children.splice(2, 0, description);
+  }
+  const path = EULocationPath.fromEntry(entry, catalog);
+  if (path) {
+    const label = node('div', l('Локация', 'Location')); label.className = 'sub';
+    const value = node('div', path); value.className = 'seed'; value.dataset.compactField = 'path'; children.push(label, value);
+  }
+  for (const [prefix, provenance] of [['', record.provenance], [l('Хозяин: ', 'Host: '), body && host?.provenance]]) {
+    if (!provenance) continue;
+    const label = node('div', prefix + l('Происхождение данных', 'Data provenance')); label.className = 'sub';
+    const value = node('p', provenance.basis + (provenance.note ? ' · ' + provenance.note : ''));
+    value.dataset.compactField = prefix ? 'hostProvenance' : 'provenance'; children.push(label, value);
+    for (const source of provenance.sources || []) { const p = node('div', source); p.className = 'seed'; children.push(p); }
+  }
+  info.replaceChildren(...children); info.style.display = 'flex'; info.classList.remove('expanded');
+  return true;
+}
+function showSelectedCard() {
+  if (selectedHole) { showBlackHole(selectedHole, false); return; }
+  if (!selected) return;
+  const {kind, system, planet, moon, componentId} = selected;
+  if (['compact_host', 'compact_planet', 'compact_moon'].includes(selected.role || kind)) showCompactCard(selected);
+  else if (kind === 'attachment') EUCompactMap.card(info,selected,{russian:EUI18N.current()==='ru',name:N});
+  else if (kind === 'planet') showPlanet(planet, system);
+  else if (kind === 'moon') showMoon(moon, planet, system);
+  else if (kind === 'system') showSystem(system);
+  else if (kind === 'star' || kind === 'companion') showStar(system, componentId || (kind === 'companion' ? 'B' : 'A'));
+}
+function syncPhysicalMapMode() {
+  if (!physicalMapView || !catalog) return;
+  if (physicalSelectionCatalog !== catalog) {
+    physicalSelectionCatalog = catalog;
+    physicalSelectionEntry = null;
+    if (realisticAppearance) physicalMapPendingOpen = true;
+  }
+  if (realisticAppearance && (physicalMapPendingOpen || !physicalMapView.snapshot()?.open)) {
+    physicalMapPendingOpen = false;
+    info.style.display = 'none';
+    physicalMapView.open(physicalSelectionEntry || undefined);
+  }
+}
+browserAdapter.focus = ref => {
+  const entry = physicalEntryForSelection(ref);
+  if (!entry) return false;
+  if (realisticAppearance && physicalMapView) {
+    syncPhysicalMapMode();
+    return physicalMapView.focus(entry);
+  }
+  if (EUCompactHostView.isEntry(entry)) {
+    if (!EUObjectIndex.compactParts(entry, catalog, browserAdapter, simTicks)) return false;
+    applyAppearanceMode(true, false, entry);
+    return physicalMapView.focus(entry);
+  }
+  focusCatalogObject(entry); locationPanel?.update(entry); return true;
+};
+physicalMapView = EUPhysicalMapView.mount({
+  getCatalog:()=>catalog, getAdapter:()=>browserAdapter, getTicks:()=>simTicks,
+  drawBody:(g,e,x,y,r)=>{
+    const image=e.planet&&e.system?.id?.endsWith('system_sol')&&SOLAR_SPRITES[e.planet.name];
+    if((e.role||e.kind)!=='planet'||!image?.naturalWidth)return false;
+    g.save();g.imageSmoothingEnabled=false;g.drawImage(image,x-r,y-r,2*r,2*r);g.restore();return true;
+  },
+  isRussian:()=>EUI18N.current()==='ru',
+  onSelectionChange:entry=>selectPhysicalEntry(entry),
+  onDetails:entry=>selectPhysicalEntry(entry,true),
+  onPointPick:(x,y)=>{
+    if (!locationPanel?.isArmed()) return false;
+    locationPanel.armPointSelection(false); locationPanel.selectPoint([x,y,0]); return true;
+  },
+  onClose:()=>{ if (!closingPhysicalMapFromControl && realisticAppearance) applyAppearanceMode(false,true); }
+});
+// Пути читают тот же каталог; новый сид готовится отдельно до проверки цели.
+function locationIndex(next){return EUObjectIndex.index(next,{...browserAdapter,moons:p=>EUGenerator.moonSpecs(p),holes:()=>EUOrbits.blackHoles(next)});}
+/* Контекстный переход: подготовка каталога и разрешение адреса до изменения активной карты. */
+function currentLocationContext() {
+  return {model:selectedGenerationModel,smesh:showSmesharia,imported:!!catalog?.imported,snapshotId:catalog?.imported?catalogSnapshotId||null:null};
+}
+function validLocationContext(value) {
+  return !!value&&GENERATION_MODELS.includes(value.model)&&typeof value.smesh==='boolean'&&typeof value.imported==='boolean'
+    &&(value.snapshotId==null||typeof value.snapshotId==='string'&&value.snapshotId.length<=256&&!/[\u0000-\u001f\u007f]/.test(value.snapshotId))
+    &&(value.imported?!!value.snapshotId:!value.snapshotId);
+}
+function equalLocationContext(a,b) {
+  return ['model','smesh','imported','snapshotId'].every(key=>(a[key]??null)===(b[key]??null));
+}
+async function navigateLocation(parts,context=null){
+  if(transitioning||!catalog||!parts||!EULocationPath.formatPath(parts))return null;
+  const prior=catalog,priorSelection=selected,priorContext=currentLocationContext(),wanted=context||priorContext;
+  if(!validLocationContext(wanted))return null;
+  let next=prior,nextTicks=simTicks;
+  try{
+    const same=String(prior.worldSeed)===parts.seed&&equalLocationContext(priorContext,wanted);
+    if(!same){
+      if(wanted.imported){
+        const json=EUCatalogHandoff.load(wanted.snapshotId);
+        if(EULocationPath.seed(json.worldSeed??json.seed)!==parts.seed||EUCatalogHandoff.modelOf(json)!==wanted.model||!!json.smesharia!==wanted.smesh)return null;
+        EUOrbits.validateServerCatalog(json);next=EUOrbits.adaptServerCatalog(json);
+        nextTicks=next.dayTimeTicksSynthetic?0:Math.max(0,Number(next.dayTimeTicks)||0);
+      }else{
+        const generated=await EUGenerator.generateCatalog(BigInt(parts.seed),{smesharia:wanted.smesh,generationModel:wanted.model});next={...generated,smesharia:wanted.smesh};nextTicks=0;
+      }
+    }
+    const nextSmesh=next===prior?priorContext.smesh:!!next.smesharia;
+    if(!next||EULocationPath.seed(next.worldSeed)!==parts.seed||next.generationModel!==wanted.model||nextSmesh!==wanted.smesh||!!next.imported!==wanted.imported)return null;
+    if(catalog!==prior||selected!==priorSelection||transitioning||!equalLocationContext(currentLocationContext(),priorContext))return null;
+    // Индекс и сцена используют те же объекты целевого каталога, включая ЧД.
+    const holes=EUOrbits.blackHoles(next);
+    const adapter={...browserAdapter,catalog:()=>next,ticks:()=>nextTicks,moons:p=>EUGenerator.moonSpecs(p),holes:()=>holes};
+    const db=EUObjectIndex.index(next,adapter),entry=EULocationPath.resolve(parts,next,db);
+    if(!entry)return null;
+    // Та же геометрия проверяет доступность цели без открытия сцены и изменения камеры.
+    const scene=EUPhysicalMapView.createScene(next,adapter,nextTicks);
+    if(!scene.find(entry)||!scene.parts(entry,nextTicks))return null;
+    const saved={catalog,simTicks,selectedGenerationModel,showSmesharia,catalogSnapshotId,selected,selectedHole,cam,goal,follow,zoomAnchor,
+      physicalSelectionCatalog,physicalSelectionEntry,physicalMapPendingOpen,realisticAppearance,richHostView,stars,nebulae,
+      blackHoleCache,blackHoleCacheFor,cameraBoundsCatalog,cameraGalaxyRadius,MOON_RENDER_CACHE,
+      infoNodes:[...info.childNodes],infoStyle:info.getAttribute('style'),infoClass:info.className,infoRole:info.getAttribute('role'),infoLabel:info.getAttribute('aria-labelledby'),
+      seedValue:seedInput.value,seedLabel:seedLabel.textContent,url:location.href,physical:physicalMapView.captureNavigationState()};
+    try{
+      catalog=next;selectedGenerationModel=wanted.model;showSmesharia=wanted.smesh;catalogSnapshotId=wanted.imported?wanted.snapshotId:'';
+      if(next!==prior){
+        simTicks=nextTicks;MOON_RENDER_CACHE=new WeakMap();blackHoleCacheFor=null;cameraBoundsCatalog=null;
+        selected=selectedHole=null;follow=zoomAnchor=null;stars=makeStars(BigInt(parts.seed));nebulae=makeNebula(BigInt(parts.seed));
+      }
+      if(browserAdapter.focus(entry)!==true)throw Error('location-focus-unavailable');
+      constrainCameras();paintTicks(true);mapToolbar.sync();
+      seedInput.value=parts.seed;seedLabel.textContent=T(wanted.imported?'seed.import':'seed.label')+': '+parts.seed;
+      document.getElementById('smeshariaVersion').checked=showSmesharia;document.getElementById('smeshariaWrap').classList.toggle('on',showSmesharia);
+      syncCatalogLinks();const url=new URL(location.href);url.searchParams.set('path',EULocationPath.formatPath(parts));
+      if(wanted.imported)url.searchParams.set('requiresCatalog','1');else url.searchParams.delete('requiresCatalog');history.replaceState(null,'',url);
+      return entry;
+    }catch(error){
+      catalog=saved.catalog;simTicks=saved.simTicks;selectedGenerationModel=saved.selectedGenerationModel;showSmesharia=saved.showSmesharia;catalogSnapshotId=saved.catalogSnapshotId;
+      selected=saved.selected;selectedHole=saved.selectedHole;cam=saved.cam;goal=saved.goal;follow=saved.follow;zoomAnchor=saved.zoomAnchor;
+      physicalSelectionCatalog=saved.physicalSelectionCatalog;physicalSelectionEntry=saved.physicalSelectionEntry;physicalMapPendingOpen=saved.physicalMapPendingOpen;realisticAppearance=saved.realisticAppearance;
+      richHostView=saved.richHostView;stars=saved.stars;nebulae=saved.nebulae;blackHoleCache=saved.blackHoleCache;blackHoleCacheFor=saved.blackHoleCacheFor;
+      cameraBoundsCatalog=saved.cameraBoundsCatalog;cameraGalaxyRadius=saved.cameraGalaxyRadius;MOON_RENDER_CACHE=saved.MOON_RENDER_CACHE;
+      physicalMapView.restoreNavigationState(saved.physical);info.replaceChildren(...saved.infoNodes);info.className=saved.infoClass;
+      for(const [attr,value]of [['style',saved.infoStyle],['role',saved.infoRole],['aria-labelledby',saved.infoLabel]]){if(value===null)info.removeAttribute(attr);else info.setAttribute(attr,value);}
+      seedInput.value=saved.seedValue;seedLabel.textContent=saved.seedLabel;document.getElementById('smeshariaVersion').checked=showSmesharia;
+      document.getElementById('smeshariaWrap').classList.toggle('on',showSmesharia);history.replaceState(null,'',saved.url);updateAppearanceModeButton();paintTicks(true);mapToolbar.sync();
+      return null;
+    }
+  }catch(error){return null;}
+}
+function locationWorld(entry){
+  if(EUCompactHostView.isEntry(entry))return null; // These entries use the separate linear physical scene.
+  const r=entry.role||entry.kind;
+  if(r==='attachment')return compactMap.world(entry);
+  if(r==='hole')return EUOrbits.galaxyWorld(entry.hole.xLy,entry.hole.zLy,true);
+  if(r==='moon')return moonWorld(entry.si,entry.system,entry.planet,entry.moon);
+  if(r==='planet')return planetPos(entry.si,entry.system,entry.planet);
+  return r==='system'?systemPos(entry.si,entry.system):stellarWorld(entry.si,entry.system,entry.componentId||(r==='star'?'A':'B'));
+}
+function nearestLocationPoint(point,{index,excludeKey}){
+  if(!Array.isArray(point)||!point.every(Number.isFinite))return null;
+  if (realisticAppearance && physicalMapView) return physicalMapView.nearestViewportPoint(point[0], point[1], simTicks);
+  const g=EUOrbits.mapGeometry,world={x:cam.x+(point[0]-innerWidth/2)/cam.z,y:cam.y+(point[1]-innerHeight/2)/cam.z};
+  const chart=measurementFrames().slice().sort((a,b)=>b.weight-a.weight)[0],frame=chart.frame;
+  let best=null;
+  if(frame.schematic){
+    // This preview intentionally restores the legacy display layout with per-object jitter.
+    // It has no invertible ly mapping, so select by displayed map coordinates and report map units.
+    for(const entry of index.entries){
+      if(entry.key===excludeKey||(entry.role||entry.kind)==='system')continue;
+      const w=locationWorld(entry);if(!w||!Number.isFinite(w.x)||!Number.isFinite(w.y))continue;
+      const distance=Math.hypot(w.x-world.x,w.y-world.y);
+      if(Number.isFinite(distance)&&(!best||distance<best.distance))best={entry,distance,distanceUnit:'map'};
+    }
+    return best;
+  }
+  for(const entry of index.entries){
+    if(entry.key===excludeKey||(entry.role||entry.kind)==='system')continue;
+    // Чужие системы и чёрные дыры не принадлежат локальной физической проекции.
+    if(chart.key!=='galaxy'&&(!entry.system||(!chart.key.startsWith('system:'+entry.si+':')&&!chart.key.startsWith('moons:'+entry.si+':'))))continue;
+    if(chart.key.startsWith('moons:')&&chart.key!=='moons:'+entry.si+':'+entry.planet?.seed)continue;
+    const w=locationWorld(entry),distance=g.chartDistanceKm(frame,world,w)/g.KM_PER_LY;
+    if(Number.isFinite(distance)&&(!best||distance<best.distance))best={entry,distance,distanceUnit:'ly'};
+  }
+  return best;
+}
+const locationHost=document.getElementById('locationPanelHost'),locationToggle=document.getElementById('locationToggle');
+locationPanel=EULocationPanel.mount({container:locationHost,getCatalog:()=>catalog,getSelection:()=>selectedHole?{key:'hole:'+selectedHole.hole.id}:selected,adapter:browserAdapter,getTicks:()=>simTicks,
+  findNearest:nearestLocationPoint,navigatePath:navigateLocation,
+  onPick:()=>{locationHost.hidden=true;locationToggle.setAttribute('aria-expanded','false');},
+  onSelect:()=>{locationHost.hidden=false;locationToggle.setAttribute('aria-expanded','true');},
+  drawPreview:(g,e,w,h)=>{const kind=e.profile?.kind||e.star;if(['star','companion','attachment','compact_host'].includes(e.role||e.kind)&&EUStellarCompactAppearance.type(kind)){if(EUStellarCompactAppearance.draw(g,{type:kind,x:w/2,y:h/2,r:27,rawTicks:EUStellarCompactAppearance.animationTicks(),phaseKey:kind,physical:true,clearRect:{width:w,height:h}}))return true;}if((e.role||e.kind)==='attachment'&&e.profile){g.clearRect(0,0,w,h);EUCompactMap.drawBody(g,e.profile,w/2,h/2,27,EUStellarCompactAppearance.animationTicks());return true;}if(e.planet&&(e.role||e.kind)==='planet'&&e.category!=='gas_giant'){EUPlanetMaterials.draw(g,w/2,h/2,29,e.planet,undefined,w,h);return true;}return false;}
+});
+locationToggle.addEventListener('click',()=>{const opening=locationHost.hidden;locationHost.hidden=!opening;locationToggle.setAttribute('aria-expanded',String(opening));if(opening){adaptiveUi.setMenuOpen(false);locationPanel.update();}});
+addEventListener('eu-lang',()=>{const label=EUI18N.current()==='ru'?'Локация':'Location';locationToggle.title=label;locationToggle.setAttribute('aria-label',label);});
+addEventListener('keydown',event=>{if(event.key==='Escape'&&!locationHost.hidden){locationHost.hidden=true;locationToggle.setAttribute('aria-expanded','false');}});
+const locationBookmarks=EULocationBookmarks.mount({
+  container:locationPanel.element,getPath:()=>locationPanel.getPath(),
+  getName:()=>{const e=locationPanel.getLocation()?.locationEntry;return e?.planet?.name||e?.name||'';},
+  getContext:currentLocationContext,
+  navigate:async(parts,context)=>{const e=await navigateLocation(parts,context);if(!e)return false;locationPanel.update(e);return true;}
+});
+window.EULocations={panel:locationPanel,bookmarks:locationBookmarks,navigatePath:async value=>{const p=EULocationPath.parsePath(value);return p?locationPanel.openPath(value):false;}};
 const universeTools=EUTools.mount();
+const mapToolbar=EUMapToolbar.mount({
+  getCatalog:()=>catalog,getSelection:()=>physicalEntryForSelection(selected),name:N,
+  isImported:()=>!!catalog?.imported,
+  shareUrl:path=>{const url=new URL(location.href);url.searchParams.set('seed',catalog.worldSeed);url.searchParams.set('model',selectedGenerationModel);url.searchParams.set('smesh',showSmesharia?'1':'0');url.searchParams.set('path',path);url.searchParams.delete('snapshot');url.searchParams.delete('liveStats');if(catalog.imported){url.searchParams.set('requiresCatalog','1');if(catalogSnapshotId)url.searchParams.set('snapshot',catalogSnapshotId);}else url.searchParams.delete('requiresCatalog');return url.toString();},
+  drawPreview:(g,e,w,h)=>{const image=e.system?.id?.endsWith('system_sol')&&SOLAR_SPRITES[e.planet?.name];if(image?.naturalWidth){g.drawImage(image,0,0,w,h);return;}if(e.planet)EUPlanetMaterials.draw(g,w/2,h/2,Math.min(w,h)*.44,e.planet,undefined,w,h);},toast:showToast
+});
+async function restoreSharedLocation(){
+  if(!pendingSharedLocation||!catalog||transitioning||restoreSharedLocation.busy)return;
+  const value=pendingSharedLocation,parts=EULocationPath.parsePath(value),query=new URL(location.href).searchParams;
+  const wanted={model:EUCatalogHandoff.pageModel(query),smesh:query.get('smesh')==='1',imported:sharedNeedsImport,snapshotId:sharedNeedsImport?query.get('snapshot'):null};
+  restoreSharedLocation.busy=true;pendingSharedLocation='';
+  try{
+    const e=parts&&await navigateLocation(parts,wanted);
+    if(e)locationPanel.update(e);else showToast(EUI18N.current()==='ru'?(sharedNeedsImport?'Снимок мира недоступен или адрес отсутствует. Импортируйте исходный JSON мира.':'Локация из ссылки недоступна; текущая карта сохранена.'):(sharedNeedsImport?'The world snapshot or location is unavailable. Import the original catalog JSON.':'The linked location is unavailable; the current map was retained.'),true);
+  }finally{restoreSharedLocation.busy=false;}
+}
+setInterval(()=>{if(!document.hidden)restoreSharedLocation();},250);
+// Preserve native anchor/keyboard navigation and give every tools shortcut the same live snapshot.
+document.addEventListener('click',event=>{
+  const link=event.target.closest?.('a[href]');if(!link||!catalog)return;
+  const url=new URL(link.href,location.href);if(url.origin!==location.origin||!url.pathname.endsWith('/charts.html'))return;
+  try{const id=EUStatsHandoff.save(catalog,{model:selectedGenerationModel,smesharia:showSmesharia,snapshotId:catalogSnapshotId});url.searchParams.set('seed',catalog.worldSeed);url.searchParams.set('model',selectedGenerationModel);url.searchParams.set('smesh',showSmesharia?'1':'0');url.searchParams.set('liveStats',id);if(catalog.imported)url.searchParams.set('requiresCatalog','1');else url.searchParams.delete('requiresCatalog');link.href=url.toString();}
+  catch(error){if(catalog.imported)showToast(EUI18N.current()==='ru'?'Хранилище каталога недоступно: импортируйте JSON на странице статистики.':'Catalog storage is unavailable: reopen the map with catalog storage enabled.',true);}
+},true);
 document.getElementById('starBrowserOpen').addEventListener('click',()=>starBrowser.open());
 resize();
 EUI18N.init();
@@ -2739,13 +3304,7 @@ document.querySelectorAll('.avail a[data-slot]').forEach(a => {
 });
 window.addEventListener('eu-lang', () => {
   if (seedInput && seedInput.value) seedLabel.textContent = T('seed.label') + ': ' + seedInput.value;
-  if (selectedHole) { showBlackHole(selectedHole); return; }
-  if (!selected) return;
-  if (selected.kind === 'planet') showPlanet(selected.planet, selected.system);
-  else if (selected.kind === 'moon') showMoon(selected.moon, selected.planet, selected.system);
-  else if (selected.kind === 'companion') showCompanion(selected.system);
-  else if(selected.kind==='system')showSystem(selected.system);
-   else showStar(selected.system);
+  if (!realisticAppearance || info.style.display === 'flex') showSelectedCard();
 });
 const canonicalUrl = new URL(location.href);
 if(canonicalUrl.searchParams.has('desktop')){canonicalUrl.searchParams.delete('desktop');history.replaceState(null,'',canonicalUrl);}
@@ -2753,7 +3312,18 @@ const initial = parseSeed(new URL(location.href).searchParams.get('seed') || '')
 showSmesharia = new URL(location.href).searchParams.get('smesh') === '1';
 document.getElementById('smeshariaVersion').checked = showSmesharia;
 document.getElementById('smeshariaWrap').classList.toggle('on', showSmesharia);
-generate(initial);
+const initialSnapshotId = new URL(location.href).searchParams.get('snapshot');
+if (initialSnapshotId) {
+  runTransition(() => {
+    try { importCatalogJson(EUCatalogHandoff.load(initialSnapshotId), initialSnapshotId); }
+    catch (error) {
+      const message = EUI18N.current() === 'en' ? 'Saved catalog unavailable. Import its JSON again.' : 'Снимок мира недоступен. Импортируйте его JSON заново.';
+      seedLabel.textContent = message;
+      showToast(message, true);
+      throw error;
+    }
+  });
+} else generate(initial);
 nebulae = makeNebula(initial);
 requestAnimationFrame(animate);
 /* Небольшой публичный отладочный API: им же пользуюсь в Playwright-проверках.
@@ -2775,7 +3345,7 @@ window.EUSim = {
     sx: screenX(h.world.x), sy: screenY(h.world.y), real: h.real })),
   path: (si, pi) => {
     const s = catalog && catalog.systems[si]; if (!s) return [];
-    const p = s.planets[pi]; const arr = EUOrbits.orbitPath(s, p); if (!arr) return [];
+    const p = s.planets[pi]; const arr = schematicOrbits.orbitPath(s, p); if (!arr) return [];
     const sp=planetHostWorld(si,s,p),out=[];
     for(let q=0;q<arr.length;q+=2)out.push({sx:screenX(sp.x+arr[q]),sy:screenY(sp.y+arr[q+1])});
     return out;
@@ -2787,13 +3357,18 @@ window.EUSim = {
     return seen.get(catalog);
   }; })(),
   import: json => importCatalogJson(json),
-  zoom:z=>{const v=Math.max(.04,Math.min(240000,Number(z)||1)); goal.z = v; cam.z = v; },
+  zoom:z=>{const v=boundedZoom(z);goal.z=v;cam.z=v;constrainCameras();},
+  cameraLimits:()=>({...cameraLimits()}),
+  measurements:()=>mapScale.snapshot(),
+  grid:on=>mapScale.setGrid(on),
   moons: (si, pi) => { const sys = catalog && catalog.systems[si]; if (!sys || !sys.planets[pi]) return [];
     return EUGenerator.moonSpecs(sys.planets[pi]).map(m => ({ name: m.name, periodTicks: m.periodTicks,
       phase: m.phase, phaseOffset: m.phaseOffset, angle: EUOrbits.moonAngle(m, simTicks) })); },
-  focus: (si, pi) => { const sys = catalog && catalog.systems[si]; if (sys && sys.planets[pi]) focusPlanet(si, sys, sys.planets[pi]); },
+  focus: (si, pi) => { const system = catalog?.systems[si]; return !!system?.planets[pi] && browserAdapter.focus({kind:'planet',si,system,planet:system.planets[pi]}); },
+  physicalMap: () => { const s = physicalMapView?.snapshot(); if (!s) return null; const {catalogIdentity, ...snapshot} = s; return snapshot; },
   camera: () => ({ x: cam.x, y: cam.y, z: cam.z })
 };
 </script>
+<script src="js/achievements-nav.js?v=f3e057d379"></script>
 </body>
 </html>

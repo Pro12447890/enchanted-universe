@@ -187,7 +187,7 @@
       planet, index, meanRadiusAu: mean, gameRadiusAu: gameR, semiMajorAxisAu: a,
       e, iRad, nodeRad, argRad, m0, periodTicks: period, epochTicks: epoch, real, source,
       // Solar сохраняет прежнее отображение: метка модели каталога не меняет масштаб её карты.
-      imported:!!imported,physicsV2:!isSolar(system)&&['ClassicClimateV2','ClassicClimateV3'].includes(system.generationModel),dMax:AU_WORLD_MAX,path:null
+      imported:!!imported,physicsV2:!isSolar(system)&&['ClassicClimateV2','ClassicClimateV3','ClassicClimateV4'].includes(system.generationModel),dMax:AU_WORLD_MAX,path:null
     };
   }
 
@@ -290,7 +290,7 @@
   }
 
   /** Положение планеты относительно звезды в мировых единицах карты. */
-  function hierarchyOrbit(system,planet){return system.generationModel==='ClassicClimateV3'&&system.stellarHierarchy&&planet.orbitData&&planet.orbitHost!=='primary';}
+  function hierarchyOrbit(system,planet){return ['ClassicClimateV3','ClassicClimateV4'].includes(system.generationModel)&&system.stellarHierarchy&&planet.orbitData&&planet.orbitHost!=='primary';}
   function localPosition(system, planet, ticks) {
     if(hierarchyOrbit(system,planet)){const h=system.stellarHierarchy,q=EUHierarchy.position(planet.orbitData,ticks,EUHierarchy.mass(h,planet.orbitHost),realisticMode),k=EUHierarchy.scale(h,system.planets);return{x:q.x*k,y:(q.z*MAP_Y-q.y*MAP_Z)*k};}
     const el = elementFor(system, planet);
@@ -369,7 +369,7 @@
   function systemPosition(system) {
     const pos = system && system.positionLy;
     if (!pos) return null;
-    return galaxyWorld(pos.x,pos.z,['ClassicClimateV2','ClassicClimateV3'].includes(system.generationModel));
+    return galaxyWorld(pos.x,pos.z,['ClassicClimateV2','ClassicClimateV3','ClassicClimateV4'].includes(system.generationModel));
   }
   /** Ближайшая к дыре система — расстояние в ly ДО map compression.
       Для импортированного мира берём systems[].positionLy (Java map units),
@@ -401,11 +401,11 @@
         const yLy = Number(h.yLy != null ? h.yLy : h.y) || 0;
         out.push({
           id: String(h.id || ('black_hole_' + i)), name: h.name || null,
-          massSolar:Number(h.massSolar)||undefined,schwarzschildKm:Number(h.schwarzschildKm)||undefined,
-          spin:h.spin==null?undefined:Number(h.spin),accretion:h.accretion==null?undefined:Number(h.accretion),
-          diskTemperatureK:Number(h.diskTemperatureK)||undefined,diskRgb:h.diskRgb||undefined,
+          massSolar:h.massSolar,schwarzschildKm:h.schwarzschildKm,
+          spin:h.spin,accretion:h.accretion,
+          diskTemperatureK:h.diskTemperatureK,diskRgb:h.diskRgb,
           xLy, yLy, zLy, texture: h.texture || BH_TEXTURES[i % BH_TEXTURES.length],
-          world:galaxyWorld(xLy,zLy,catalog.generationModel==='ClassicClimateV2'||(catalog.generationModel==='ClassicClimateV3'&&catalog.imported)),real:true, worldSeed: String(catalog.worldSeed)
+          world:galaxyWorld(xLy,zLy,catalog.generationModel==='ClassicClimateV2'||(['ClassicClimateV3','ClassicClimateV4'].includes(catalog.generationModel)&&catalog.imported)),real:true, worldSeed: String(catalog.worldSeed)
         });
       });
       return out;
@@ -418,7 +418,7 @@
     for (let i = 0; i < count; i++) {
       const key = ws + ':black-hole:' + i;
       const anchor = n <= 1 ? 0 : 1 + Math.floor(unit(key + ':anchor') * (n - 1));
-      const physicsV2=['ClassicClimateV2','ClassicClimateV3'].includes(catalog.generationModel),center=n?javaSystemLy(seed,anchor,Number(systems[anchor].distanceLy)||0,physicsV2):[0,0,0];
+      const physicsV2=['ClassicClimateV2','ClassicClimateV3','ClassicClimateV4'].includes(catalog.generationModel),center=n?javaSystemLy(seed,anchor,Number(systems[anchor].distanceLy)||0,physicsV2):[0,0,0];
       const angle = unit(key + ':angle') * TAU;
       const distance = 8 + unit(key + ':distance') * 14;
       const xLy = center[0] + Math.cos(angle) * distance;
@@ -426,7 +426,7 @@
       const yLy = (unit(key + ':height') - 0.5) * 5;
       out.push({
         id: 'black_hole_' + i, name: null, xLy, yLy, zLy,
-        texture:BH_TEXTURES[i%BH_TEXTURES.length],world:galaxyWorld(xLy,zLy,catalog.generationModel==='ClassicClimateV2'||(catalog.generationModel==='ClassicClimateV3'&&catalog.imported)),
+        texture:BH_TEXTURES[i%BH_TEXTURES.length],world:galaxyWorld(xLy,zLy,catalog.generationModel==='ClassicClimateV2'||(['ClassicClimateV3','ClassicClimateV4'].includes(catalog.generationModel)&&catalog.imported)),
         real: false, worldSeed: ws
       });
     }
@@ -461,7 +461,7 @@
     if (v === undefined || v === null) throw new Error(where + ': отсутствует seed');
     // Число 9007199254740993 в JSON уже округлено до ...992: такие seed
     // молча теряют мир, поэтому принимаем только safe integer или строку.
-    if (typeof v === 'number' && !Number.isSafeInteger(v)) {
+    if ((typeof v !== 'string' && typeof v !== 'number') || (typeof v === 'number' && !Number.isSafeInteger(v))) {
       throw new Error('seed must be decimalstring');
     }
     const str = String(v);
@@ -485,6 +485,94 @@
       finiteField(v[k], where + '.' + k);
     }
   }
+  // Повторяем структурный контракт Java StellarHierarchy без перестройки дерева.
+  function validateHierarchy(h, where) {
+    if (h == null) return;
+    const fail = message => { throw new Error(where + ': ' + message); };
+    if (!Array.isArray(h.components) || h.components.length < 1 || h.components.length > 5 || !Array.isArray(h.orbits)) fail('hierarchy needs 1..5 components');
+    const ids = new Set(), nodes = new Map(), parents = new Set();
+    const add = id => { if (typeof id !== 'string' || !id || ids.has(id)) fail('duplicate/invalid id'); ids.add(id); };
+    for (const c of h.components) {
+      if (!c || typeof c !== 'object') fail('invalid component');
+      add(c.id);
+      positiveField(c.mass, where + '.mass', true);
+      positiveField(c.radiusAu, where + '.radiusAu', true);
+      nonNegativeField(c.luminosity, where + '.luminosity', true);
+      positiveField(c.temperatureK, where + '.temperatureK', true);
+    }
+    for (const o of h.orbits) {
+      if (!o || typeof o !== 'object') fail('invalid orbit');
+      add(o.id); nodes.set(o.id, o);
+      positiveField(o.semiMajorAu, where + '.semiMajorAu', true);
+      for (const key of ['eccentricity', 'inclinationRad', 'phase']) {
+        if (o[key] == null) fail('missing ' + key);
+        finiteField(o[key], where + '.' + key);
+      }
+      finiteField(o.ascendingNodeRad, where + '.ascendingNodeRad');
+      finiteField(o.argumentPeriapsisRad, where + '.argumentPeriapsisRad');
+      if (Number(o.eccentricity) < 0 || Number(o.eccentricity) >= .9 || Number(o.inclinationRad) < 0 || Number(o.inclinationRad) > Math.PI) fail('invalid orbital range');
+    }
+    if (!ids.has(h.root)) fail('missing root');
+    for (const o of h.orbits) {
+      for (const child of [o.left, o.right]) {
+        if (!ids.has(child) || parents.has(child)) fail('missing child or multiple parents');
+        parents.add(child);
+      }
+    }
+    const reached = new Set(), active = new Set();
+    function visit(id) {
+      if (active.has(id)) fail('hierarchy cycle');
+      active.add(id); reached.add(id);
+      const node = nodes.get(id);
+      if (node) { visit(node.left); visit(node.right); }
+      active.delete(id);
+    }
+    visit(h.root);
+    if (reached.size !== ids.size) fail('disconnected hierarchy');
+    return ids;
+  }
+  // Decode the supplement against this import's actual targets, never the displayed
+  // world, generated holes, barycentres or guessed legacy components.
+  function readCompactPopulation(json) {
+    if (!Object.hasOwn(json, 'compactPopulation')) return undefined;
+    const section = json.compactPopulation, codec = globalThis.EUCompactPopulation;
+    if (!codec || typeof codec.fromJson !== 'function') throw new Error('compactPopulation codec unavailable');
+    if (!section || typeof section !== 'object' || Array.isArray(section) ||
+        Object.keys(section).length !== 2 || !Object.hasOwn(section, 'attachments') ||
+        section.version !== codec.VERSION || !Array.isArray(section.attachments) || section.attachments.length > 4096)
+      throw new Error('Invalid compactPopulation section or attachment count');
+    seedField(json.worldSeed, 'worldSeed');
+    const seed = BigInt(json.worldSeed).toString(), keys = new Set(), hosts = new Map(), holes = new Set();
+    for (const s of json.systems) {
+      if (s.id == null) continue;
+      if (hosts.has(s.id)) throw new Error('Duplicate system id');
+      hosts.set(s.id, s.stellarHierarchy);
+    }
+    for (const h of json.blackHoles || []) {
+      if (h.id == null) continue;
+      if (holes.has(h.id)) throw new Error('Duplicate black hole id');
+      holes.add(h.id);
+    }
+    const attachments = [];
+    for (const record of section.attachments) {
+      const a = codec.fromJson(record);
+      if (a.worldSeed !== seed || keys.has(a.key)) throw new Error('Invalid compactPopulation seed or duplicate slot');
+      const target = a.role === codec.BH_HOST_STAR
+        ? a.hostComponentId === 'BH' && holes.has(a.hostSystemId)
+        : /^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(a.hostSystemId) &&
+          hosts.get(a.hostSystemId)?.components?.some(c => c.id === a.hostComponentId);
+      if (!target) throw new Error('Unknown compactPopulation host: ' + a.hostSystemId + '/' + a.hostComponentId);
+      keys.add(a.key);
+      attachments.push(a);
+    }
+    return Object.freeze({ version: codec.VERSION, attachments: Object.freeze(attachments) });
+  }
+  function readCompactHostPlanets(json) {
+    if (!Object.hasOwn(json, 'compactHostPlanets')) return undefined;
+    const bridge = globalThis.EUCompactHostCatalog;
+    if (!bridge || typeof bridge.read !== 'function') throw new Error('compactHostPlanets catalog adapter unavailable');
+    return bridge.read(json);
+  }
   function validateServerCatalog(json) {
     if (!json || !Array.isArray(json.systems)) throw new Error('нет systems[]');
     seedField(json.worldSeed, 'worldSeed');
@@ -493,17 +581,20 @@
       const sb = 'systems[' + si + ']';
       nonNegativeField(s.distanceLy !== undefined ? s.distanceLy : s.distance, sb + '.distanceLy', true);
       positionField(s.positionLy, sb + '.positionLy', true);
+      const hostIds = validateHierarchy(s.stellarHierarchy, sb + '.stellarHierarchy');
       (s.planets || []).forEach((p, pi) => {
+        if (hostIds && p.orbitHost && !['primary', 'secondary', 'barycenter'].includes(p.orbitHost) && !hostIds.has(p.orbitHost)) throw new Error(sb + ': missing orbit host');
         const pb = sb + '.planets[' + pi + ']';
         seedField(p.seed, pb + '.seed');
         // orbitAu — климатический mean; если его нет, схема допускает mean из orbit.
-        positiveField(p.orbitAu !== undefined && p.orbitAu !== null ? p.orbitAu : (p.orbit && p.orbit.meanRadiusAu), pb + '.orbitAu', true);
+        const savedOrbit = p.orbit || p.orbitData || p.orbitalElements;
+        positiveField(p.orbitAu !== undefined && p.orbitAu !== null ? p.orbitAu : (savedOrbit && savedOrbit.meanRadiusAu), pb + '.orbitAu', true);
         finiteField(p.temperatureC !== undefined ? p.temperatureC : p.temperature, pb + '.temperatureC');
         finiteField(p.gravity, pb + '.gravity');
         positiveField(p.diameterEarth, pb + '.diameterEarth', true);
         finiteField(p.radiation, pb + '.radiation');
-        if (p.orbit) {
-          const o = p.orbit;
+        if (savedOrbit) {
+          const o = savedOrbit;
           positiveField(o.meanRadiusAu, pb + '.orbit.meanRadiusAu');
           positiveField(o.gameRadiusAu, pb + '.orbit.gameRadiusAu');
           positiveField(o.semiMajorAxisAu, pb + '.orbit.semiMajorAxisAu');
@@ -528,6 +619,8 @@
     (json.blackHoles || []).forEach((h, hi) => {
       positionField({ x: h.xLy, y: h.yLy, z: h.zLy }, 'blackHoles[' + hi + ']', true);
     });
+    readCompactPopulation(json);
+    readCompactHostPlanets(json);
     return true;
   }
 
@@ -536,6 +629,8 @@
      новые (meanRadiusAu, formalName, distanceLy) дают один и тот же каталог. */
   function adaptServerCatalog(json) {
     if (!json || !Array.isArray(json.systems)) throw new Error('нет systems[]');
+    const generation = json.generationModel || json.generationType || 'Classic';
+    const model = typeof generation === 'object' ? String(generation.generator || 'Classic') : String(generation);
     const systems = json.systems.map((s, si) => {
       const planets = (s.planets || []).map((p, pi) => {
         const od=p.orbit||p.orbitData||p.orbitalElements||null;
@@ -612,17 +707,21 @@
           exclusionLy:Number(pos.exclusionLy)||0
         } : null,
         smesharia:!!s.smesharia,
-        generationModel:String(json.generationType||json.generationModel||'Classic'),
+        generationModel:model,
         planets
       };
     });
+    const compactPopulation = readCompactPopulation(json);
+    const compactHostPlanets = readCompactHostPlanets(json);
     return {
+      ...(compactPopulation === undefined ? {} : { compactPopulation }),
+      ...(compactHostPlanets === undefined ? {} : { compactHostPlanets }),
       worldSeed: String(json.worldSeed != null ? json.worldSeed : (json.seed != null ? json.seed : '0')),
       dayTimeTicks: Number(json.dayTimeTicks) || 0,
       // Синтетические тики — это НЕ время мира: не выдаём их за синхронизацию.
       dayTimeTicksSynthetic: !!json.dayTimeTicksSynthetic,
       sourceCatalog:json.sourceCatalog!=null?String(json.sourceCatalog):'',
-      generationType:String(json.generationType||json.generationModel||'Classic'),generationModel:String(json.generationType||json.generationModel||'Classic'),
+      generationType:model,generationModel:model,smesharia:!!json.smesharia,
       systems,
       blackHoles: Array.isArray(json.blackHoles) ? json.blackHoles : [],
       imported: true
@@ -695,7 +794,98 @@
     const pf=perifocal(el,E);return ecliptic(pf.x,pf.y,el);
   }
 
+  /* Measurement charts invert the actual display projection. Distances are in
+     the named map plane: a screen point cannot recover an object's 3-D depth.
+     These helpers never mutate the catalog or consume the generator RNG. */
+  const KM_PER_AU = 149597870.7;
+  const KM_PER_LY = 9460730472580.8;
+  const KM_PER_PC = KM_PER_AU * 648000 / Math.PI;
+  const GALAXY_WORLD_PER_LY = 2.5;
+  const GALAXY_FLATTEN_Y = 0.58;
+  const MAX_CAMERA_ZOOM = 1e14;
+  function chartRadius(frame, radius, inverse) {
+    if (radius === 0) return 0;
+    if (frame.projection === 'sqrt') return inverse
+      ? (radius / AU_WORLD_MAX) ** 2 * frame.dMax
+      : AU_WORLD_MAX * Math.sqrt(radius / frame.dMax);
+    if (frame.projection === 'moon') {
+      // Match every existing moon orbit, extending continuously to the origin.
+      const inner = frame.innerDistance, r0 = frame.bodyRadius * (2 + 5 * inner / frame.extent);
+      return inverse
+        ? (radius <= r0 ? radius * inner / r0 : (radius / frame.bodyRadius - 2) * frame.extent / 5)
+        : (radius <= inner ? radius * r0 / inner : frame.bodyRadius * (2 + 5 * radius / frame.extent));
+    }
+    return inverse ? radius / frame.scale : radius * frame.scale;
+  }
+  function planeToWorld(frame, point) {
+    const x = point.x, y = point.y * frame.flattenY;
+    const r = Math.hypot(x, frame.projection === 'moon' ? point.y : y);
+    const k = r > 0 ? chartRadius(frame, r, false) / r : 0;
+    return { x: frame.origin.x + x * k, y: frame.origin.y + y * k };
+  }
+  function worldToPlane(frame, point) {
+    const x = point.x - frame.origin.x, y = point.y - frame.origin.y;
+    const r = Math.hypot(x, frame.projection === 'moon' ? y / frame.flattenY : y);
+    const k = r > 0 ? chartRadius(frame, r, true) / r : 0;
+    return { x: x * k, y: y * k / frame.flattenY };
+  }
+  function chartDistanceKm(frame, a, b) {
+    const p = worldToPlane(frame, a), q = worldToPlane(frame, b);
+    return Math.hypot(q.x - p.x, q.y - p.y) * frame.unitKm;
+  }
+  function galaxyMeasureFrame(origin = { x: 0, y: 0 }) {
+    return { projection: 'linear', origin, scale: GALAXY_WORLD_PER_LY,
+      flattenY: GALAXY_FLATTEN_Y, unitKm: KM_PER_LY };
+  }
+  function systemMeasureFrame(system, origin, hierarchyScale) {
+    if (hierarchyScale > 0) return { projection: 'linear', origin,
+      scale: hierarchyScale, flattenY: MAP_Y, unitKm: KM_PER_AU };
+    const el = elementsFor(system)[0];
+    if (!el) return null;
+    return { projection: el.physicsV2 ? 'linear' : 'sqrt', origin, dMax: el.dMax,
+      scale: AU_WORLD_MAX * .52 / el.dMax, flattenY: MAP_Y, unitKm: KM_PER_AU };
+  }
+  function moonMeasureFrame(planet, moons, origin, bodyRadius) {
+    const distances = moons.map(m => Number(m.distanceKm)).filter(d => d > 0 && Number.isFinite(d));
+    if (!distances.length) return null;
+    return { projection: 'moon', origin, bodyRadius, flattenY: .8, unitKm: 1,
+      extent: Math.max(500, 6371 * planet.diameterEarth, ...distances), innerDistance: Math.min(...distances) };
+  }
+  function cameraLimits(radius, width, height) {
+    const galaxyRadius = Math.max(AU_WORLD_MAX, Number(radius) || 0);
+    const maxDistance = galaxyRadius * 10;
+    const halfDiagonal = Math.hypot(Math.max(1, width), Math.max(1, height)) / 2;
+    return { galaxyRadius, maxDistance, minZoom: halfDiagonal / maxDistance, maxZoom: MAX_CAMERA_ZOOM };
+  }
+  function clampCameraZoom(zoom, limits) {
+    const z = Number(zoom);
+    return clamp(Number.isNaN(z) ? limits.minZoom : z, limits.minZoom, limits.maxZoom);
+  }
+  function clampCamera(camera, limits) {
+    const z = clampCameraZoom(camera.z, limits);
+    const x = Number.isFinite(camera.x) ? camera.x : 0, y = Number.isFinite(camera.y) ? camera.y : 0;
+    // The entire viewport stays inside the ten-radius envelope, also when panning.
+    const available = Math.max(0, limits.maxDistance * (1 - limits.minZoom / z));
+    const r = Math.hypot(x, y), k = r > available ? available / r : 1;
+    return { x: x * k, y: y * k, z };
+  }
+  function distanceUnit(km) {
+    const d = Math.abs(km);
+    return d >= 10 * KM_PER_PC ? { key: 'pc', km: KM_PER_PC }
+      : d >= .1 * KM_PER_LY ? { key: 'ly', km: KM_PER_LY }
+      : d >= .01 * KM_PER_AU ? { key: 'au', km: KM_PER_AU } : { key: 'km', km: 1 };
+  }
+  function gridStepKm(km) {
+    const unit = distanceUnit(km), value = Math.max(1e-12, km / unit.km);
+    const decade = 10 ** Math.floor(Math.log10(value)), f = value / decade;
+    return (f < Math.sqrt(5) ? 1 : f < Math.sqrt(50) ? 5 : 10) * decade * unit.km;
+  }
+  const mapGeometry = { KM_PER_AU, KM_PER_LY, KM_PER_PC, GALAXY_WORLD_PER_LY, GALAXY_FLATTEN_Y,
+    planeToWorld, worldToPlane, chartDistanceKm, galaxyMeasureFrame, systemMeasureFrame,
+    moonMeasureFrame, cameraLimits, clampCameraZoom, clampCamera, distanceUnit, gridStepKm };
+
   const API = {
+    mapGeometry,
     TAU, TICKS_PER_SECOND, RATE_1AU, E_CAP, AU_WORLD_MAX,
     fnv1a32, unit, seedPhase, clamp, periodTicksFor, rateFor,
     setRealistic, isRealistic, REAL_YEAR_TICKS, TICKS_PER_DAY, DAYS_PER_YEAR,

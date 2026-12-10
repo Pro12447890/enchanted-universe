@@ -18,7 +18,8 @@
   }
   function mount(options) {
     const info=options.info, bar=document.querySelector('.bar'), menuButton=document.getElementById('barToggle');
-    // Keep references while panels are detached during the responsive move.
+    // Ссылки сохраняются до переноса узлов в отсоединённые панели.
+    const locationToggle=document.getElementById('locationToggle'), planetShare=document.getElementById('planetShare');
     const langButton=document.getElementById('langBtn'), smeshariaControl=document.getElementById('smeshariaWrap'), zonesButton=document.getElementById('zones');
     const dock=document.querySelector('.dock'), timeBar=document.getElementById('timeBar');
     const original=[...bar.children], brand=bar.querySelector('.brand');
@@ -29,7 +30,7 @@
     const desktopGalaxyKey=galaxy.dataset.i18n;
     const movedNodes=[...new Set([
       ...original.filter(e=>e!==brand), menuButton, timeBar,
-      document.getElementById('uiIn'),document.getElementById('uiOut'),
+      document.getElementById('uiIn'),document.getElementById('uiOut'),locationToggle,planetShare,
       ...dock.querySelectorAll('.avail, .dockrow')
     ])];
     const slots=movedNodes.map(element=>{
@@ -66,7 +67,7 @@
     gearButton.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 3h6l.7 3 2.6 1.5 2.9-.8 3 5.2-2.2 2.1v3l2.2 2.1-3 5.2-2.9-.8-2.6 1.5-.7 3H9l-.7-3-2.6-1.5-2.9.8-3-5.2L2 16v-3L-.2 10.9l3-5.2 2.9.8 2.6-1.5Z" transform="translate(2.4 0) scale(.8)" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>';
     const toolsButton=node('button','mobileToolsButton');toolsButton.type='button';toolsButton.id='mobileTools';toolsButton.innerHTML=EUTools.icon;
     toolsButton.addEventListener('click',()=>{setMenuOpen(false);document.getElementById('desktopTools').click();});
-    headerActions.append(searchButton,toolsButton,gearButton,menuButton); bar.append(headerActions);
+    headerActions.append(locationToggle,planetShare,searchButton,toolsButton,gearButton,menuButton); bar.append(headerActions);
     const language=node('div','mobileLanguageChoices');language.id='mobileLanguageChoices';
     language.append(translated('label','mobileLabel','mobile.language'));
     for(const [code,label] of [['ru','Русский'],['en','English']]){
@@ -92,6 +93,7 @@
     iconButton(galaxy,'galaxy','galaxy');
     const pause=button('mobilePause','mobile.pause'), object=button('mobileObject','mobile.object'); iconButton(object,'object','mobile.object');
     nav.append(galaxy,pause,object); document.body.append(nav);
+    const timePopover=EUTimePopover.mount({button:pause,getTicks:options.getTicks,setTicks:options.setTicks});
     const hint=translated('div','mobileGestureHint','mobile.gesture'); document.body.append(hint);
     try { if(sessionStorage.getItem('eu_mobile_gesture_seen'))hint.classList.add('hidden'); else sessionStorage.setItem('eu_mobile_gesture_seen','1'); } catch (_) {}
     setTimeout(()=>hint.classList.add('hidden'),6500);
@@ -99,7 +101,8 @@
       slot.compact=document.createComment('responsive compact slot');
       slot.element.parentNode.insertBefore(slot.compact,slot.element);
     }
-    let enabled=true, open=false, returnFocus=menuButton, scheduled=0, cardText=null, lastSwipe=0, hadKeyboard=false;
+    let enabled=true, open=false, returnFocus=menuButton, scheduled=0, cardText=null, lastSwipe=0, hadKeyboard=false, menuCloseTimer=0;
+    const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
     const css=(key,value)=>{if(document.documentElement.style.getPropertyValue(key)!==value)document.documentElement.style.setProperty(key,value);};
     const schedule=()=>{if(scheduled)return; scheduled=requestAnimationFrame(()=>{scheduled=0;sync();});};
     function syncLabels() {
@@ -124,14 +127,25 @@
       const close=info.querySelector('.sheetClose'); if(close){close.title=t('mobile.close');close.setAttribute('aria-label',t('mobile.close'));}
       const speed=Number(options.getSpeed());
       pause.textContent=(speed===0?'▶ ':'Ⅱ ')+t(speed===0?'mobile.resume':'mobile.pause')+(speed===0?'':' · ×'+speed);
-      pause.setAttribute('aria-label',t(speed===0?'mobile.resume':'mobile.pause'));pause.setAttribute('aria-pressed',String(speed===0));
+      pause.setAttribute('aria-label',t(speed===0?'mobile.resume':'mobile.pause')+' · '+(window.EUI18N.current()==='ru'?'Время карты':'Map time'));pause.setAttribute('aria-pressed',String(speed===0));timePopover.sync();
     }
     function setMenuOpen(value, focusSearch=false) {
       if(!enabled&&value)return;
       const wasOpen=open;
+      clearTimeout(menuCloseTimer);
       open=!!value;
       if(open)options.cancelGestures?.();
-      controls.classList.toggle('hidden',!open); scrim.classList.toggle('hidden',!open); bar.classList.toggle('collapsed',!open);
+      controls.inert=!open;
+      if(open){
+        controls.classList.remove('hidden','menuClosing');scrim.classList.remove('hidden','menuClosing');
+        if(!wasOpen){controls.classList.add('menuEntering');scrim.classList.add('menuEntering');
+          requestAnimationFrame(()=>{if(open){controls.classList.remove('menuEntering');scrim.classList.remove('menuEntering');}});}
+      }else{
+        controls.classList.add('menuClosing');scrim.classList.add('menuClosing');
+        const finish=()=>{if(!open){controls.classList.add('hidden');scrim.classList.add('hidden');controls.classList.remove('menuClosing');scrim.classList.remove('menuClosing');}};
+        if(!wasOpen||reducedMotion())finish();else menuCloseTimer=setTimeout(finish,180);
+      }
+      bar.classList.toggle('collapsed',!open);
       document.body.dataset.menuOpen=String(open);
       if(!open){const input=document.activeElement;if(controls.contains(input)&&input?.blur)input.blur();}
       syncLabels(); schedule();
@@ -142,16 +156,33 @@
     gearButton.addEventListener('click',()=>{returnFocus=gearButton;const next=!open||panelMode!=='settings';selectPanel('settings');setMenuOpen(next);});
     searchButton.addEventListener('click',()=>{returnFocus=searchButton;selectPanel('search');setMenuOpen(true,true);});
     scrim.addEventListener('click',()=>setMenuOpen(false));
+    let outsideTap=null;const mapPointers=new Set();
+    document.addEventListener('pointerdown',event=>{
+      mapPointers.add(event.pointerId);
+      if(mapPointers.size>1){outsideTap=null;return;}
+      outsideTap=enabled&&!document.querySelector('dialog[open]')&&event.target===options.mapElement?{id:event.pointerId,x:event.clientX,y:event.clientY}:null;
+    },true);
+    document.addEventListener('pointermove',event=>{if(outsideTap?.id===event.pointerId&&Math.hypot(event.clientX-outsideTap.x,event.clientY-outsideTap.y)>8)outsideTap=null;},true);
+    document.addEventListener('pointerup',event=>{
+      mapPointers.delete(event.pointerId);const start=outsideTap;outsideTap=null;
+      if(mapPointers.size||!start||start.id!==event.pointerId||Math.hypot(event.clientX-start.x,event.clientY-start.y)>8)return;
+      if(!options.isEmptyMapPoint?.(event.clientX,event.clientY))return;
+      if(open)setMenuOpen(false);
+      if(info.style.display!=='none')closeCard();
+      timePopover.hide();
+    },true);
+    document.addEventListener('pointercancel',event=>{mapPointers.delete(event.pointerId);outsideTap=null;},true);
     controls.addEventListener('click',e=>{
       if(e.target.closest('#results div'))setMenuOpen(false);
       else if(e.target.closest('#random') || (e.target.closest('#apply')&&options.isSeedValid()))setMenuOpen(false);
     });
     controls.querySelector('#importFile').addEventListener('change',e=>{if(e.target.files?.length)setMenuOpen(false);});
-    pause.addEventListener('click',()=>{options.togglePause();syncLabels();});
+    pause.addEventListener('click',()=>{options.togglePause();timePopover.show();syncLabels();});
     let closeTimer=0;
     function closeCard(){
       clearTimeout(closeTimer);info.classList.add('sheetClosing');
-      closeTimer=setTimeout(()=>{info.style.display='none';info.classList.remove('expanded','sheetClosing');sync();},180);
+      const finish=()=>{info.style.display='none';info.classList.remove('expanded','sheetClosing');sync();};
+      if(reducedMotion())finish();else closeTimer=setTimeout(finish,180);
     }
     object.addEventListener('click',()=>{if(!cardText||!options.hasSelection())return;clearTimeout(closeTimer);info.classList.remove('sheetClosing');info.style.display='flex';info.classList.remove('expanded');sync();});
     function expand(value){clearTimeout(closeTimer);info.classList.remove('sheetClosing');info.classList.toggle('expanded',!!value);info.style.transform='';sync();}
@@ -188,8 +219,22 @@
       syncLabels();schedule();
     }
     new MutationObserver(hydrateInfo).observe(info,{childList:true});
+    // Keep only the existing three tail controls together on a wrapped desktop row.
+    function syncDesktopTail() {
+      smeshariaControl.style.marginLeft=''; // Re-measure the original CSS auto-margin layout.
+      const tail=[smeshariaControl,langButton,galaxy];
+      if(enabled||tail.some(e=>e.parentNode!==bar))return;
+      const boxes=tail.map(e=>e.getBoundingClientRect());
+      if(boxes.some(r=>r.width<=0||r.height<=0))return;
+      const centers=boxes.map(r=>r.y+r.height/2);
+      if(Math.max(...centers)-Math.min(...centers)<=1)return;
+      const style=getComputedStyle(bar), scale=parseFloat(style.zoom)||1;
+      const inner=bar.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0);
+      const group=boxes.reduce((sum,r)=>sum+r.width/scale,0)+2*(parseFloat(style.columnGap)||0);
+      if(group<=inner)smeshariaControl.style.marginLeft=(inner-group)+'px';
+    }
     function sync() {
-      if(!enabled)return;
+      if(!enabled){syncDesktopTail();return;}
       const vv=window.visualViewport, top=vv?.offsetTop||0, height=vv?.height||innerHeight;
       const editing=document.activeElement?.matches('input[type=text]');
       const keyboard=!!editing&&(vv?.scale||1)<1.05&&height<innerHeight*.78;
@@ -232,7 +277,7 @@
       } catch(e){if(e.name==='AbortError')return;shareField.classList.remove('hidden');shareField.value=text;shareField.focus();shareField.select();options.toast(t('mobile.copyFallback'),false);}
     });
     document.addEventListener('keydown',e=>{
-      if(!enabled||!document.getElementById('langModal').classList.contains('hidden'))return;
+      if(!enabled||document.querySelector('dialog[open]')||!document.getElementById('langModal').classList.contains('hidden'))return;
       if(e.key==='Escape'&&open){e.preventDefault();e.stopImmediatePropagation();setMenuOpen(false);return;}
       if(e.key==='Escape'&&info.classList.contains('expanded')){e.preventDefault();e.stopImmediatePropagation();expand(false);return;}
       if(e.key==='Tab'&&open){
@@ -243,21 +288,22 @@
     },true);
     window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);window.visualViewport?.addEventListener('scroll',schedule);
     controls.addEventListener('focusin',schedule);controls.addEventListener('focusout',schedule);
-    if(typeof ResizeObserver==='function'){new ResizeObserver(schedule).observe(bar);new ResizeObserver(schedule).observe(nav);}
+    if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(schedule);for(const e of [bar,nav,smeshariaControl,langButton,galaxy])observer.observe(e);}
     window.addEventListener('eu-lang',()=>{syncLabels();schedule();});
     function setEnabled(value){
       const next=!!value;
-      if(next===enabled){document.documentElement.classList.toggle('mobile-map-ui',next);if(next){hydrateInfo();sync();}return;}
+      if(next)smeshariaControl.style.marginLeft='';
+      if(next===enabled){document.documentElement.classList.toggle('mobile-map-ui',next);if(next){hydrateInfo();sync();}else syncDesktopTail();return;}
       if(!next)setMenuOpen(false);
       options.cancelGestures?.();
-      enabled=next;
+      enabled=next;timePopover.setEnabled(enabled);
       document.documentElement.classList.toggle('mobile-map-ui',enabled);
       for(const slot of slots){
         const marker=enabled?slot.compact:slot.original;
         marker.parentNode.insertBefore(slot.element,marker.nextSibling);
       }
       headerActions.classList.toggle('hidden',!enabled);nav.classList.toggle('hidden',!enabled);
-      controls.classList.add('hidden');scrim.classList.add('hidden');
+      clearTimeout(menuCloseTimer);controls.classList.add('hidden');scrim.classList.add('hidden');controls.classList.remove('menuClosing','menuEntering');scrim.classList.remove('menuClosing','menuEntering');
       bar.classList.toggle('collapsed',enabled);
       info.style.transform='';info.classList.remove('expanded');
       if(enabled){
@@ -278,12 +324,13 @@
         document.body.removeAttribute('data-menu-open');document.body.removeAttribute('data-sheet-state');document.body.removeAttribute('data-keyboard');
         hint.classList.add('hidden');
         options.onDesktop?.();
+        syncDesktopTail();
       }
     }
     // Конструкция однажды; затем перенос узлов при resize без повторных listeners.
     setMenuOpen(false);
-    setEnabled(options.enabled!==false);
-    return {sync,setMenuOpen,targetPin,closeCard,isMenuOpen:()=>enabled&&open,expand,setEnabled,isEnabled:()=>enabled};
+    setEnabled(options.enabled!==false);timePopover.setEnabled(enabled);
+    return {sync,setMenuOpen,targetPin,closeCard,showTime:()=>{setMenuOpen(false);timePopover.show();},isMenuOpen:()=>enabled&&open,expand,setEnabled,isEnabled:()=>enabled};
   }
   window.EUAdaptiveUI={mount};
   window.EUMobileUI=window.EUAdaptiveUI; // Старый кеш страницы: совместимость без второй карты.

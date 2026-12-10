@@ -1,0 +1,423 @@
+{
+  "version": 1,
+  "types": {
+    "red_dwarf": {
+      "tiers": [
+        {
+          "file": "red_dwarf_0.webp",
+          "size": 256,
+          "diameterSun": 0.1833,
+          "granules": 504
+        },
+        {
+          "file": "red_dwarf_1.webp",
+          "size": 256,
+          "diameterSun": 0.35,
+          "granules": 400
+        },
+        {
+          "file": "red_dwarf_2.webp",
+          "size": 256,
+          "diameterSun": 0.5167,
+          "granules": 316
+        }
+      ]
+    },
+    "orange_dwarf": {
+      "tiers": [
+        {
+          "file": "orange_dwarf_0.webp",
+          "size": 256,
+          "diameterSun": 0.6467,
+          "granules": 504
+        },
+        {
+          "file": "orange_dwarf_1.webp",
+          "size": 256,
+          "diameterSun": 0.74,
+          "granules": 400
+        },
+        {
+          "file": "orange_dwarf_2.webp",
+          "size": 256,
+          "diameterSun": 0.8333,
+          "granules": 316
+        }
+      ]
+    },
+    "yellow_dwarf": {
+      "tiers": [
+        {
+          "file": "yellow_dwarf_0.webp",
+          "size": 256,
+          "diameterSun": 0.925,
+          "granules": 454
+        },
+        {
+          "file": "yellow_dwarf_1.webp",
+          "size": 256,
+          "diameterSun": 1.01,
+          "granules": 360
+        },
+        {
+          "file": "yellow_dwarf_2.webp",
+          "size": 256,
+          "diameterSun": 1.1,
+          "granules": 284
+        }
+      ]
+    },
+    "white_yellow_dwarf": {
+      "tiers": [
+        {
+          "file": "white_yellow_dwarf_0.webp",
+          "size": 256,
+          "diameterSun": 1.25,
+          "granules": 416
+        },
+        {
+          "file": "white_yellow_dwarf_1.webp",
+          "size": 256,
+          "diameterSun": 1.45,
+          "granules": 330
+        },
+        {
+          "file": "white_yellow_dwarf_2.webp",
+          "size": 256,
+          "diameterSun": 1.65,
+          "granules": 261
+        }
+      ]
+    },
+    "white_star": {
+      "tiers": [
+        {
+          "file": "white_star_0.webp",
+          "size": 256,
+          "diameterSun": 1.75,
+          "granules": 378
+        },
+        {
+          "file": "white_star_1.webp",
+          "size": 256,
+          "diameterSun": 2.05,
+          "granules": 300
+        },
+        {
+          "file": "white_star_2.webp",
+          "size": 256,
+          "diameterSun": 2.35,
+          "granules": 237
+        }
+      ]
+    },
+    "white_blue_dwarf": {
+      "tiers": [
+        {
+          "file": "white_blue_dwarf_0.webp",
+          "size": 256,
+          "diameterSun": 3.18,
+          "granules": 353
+        },
+        {
+          "file": "white_blue_dwarf_1.webp",
+          "size": 256,
+          "diameterSun": 4.95,
+          "granules": 280
+        },
+        {
+          "file": "white_blue_dwarf_2.webp",
+          "size": 256,
+          "diameterSun": 6.72,
+          "granules": 221
+        }
+      ]
+    },
+    "blue_dwarf": {
+      "tiers": [
+        {
+          "file": "blue_dwarf_0.webp",
+          "size": 256,
+          "diameterSun": 13.4,
+          "granules": 328
+        },
+        {
+          "file": "blue_dwarf_1.webp",
+          "size": 256,
+          "diameterSun": 25.2,
+          "granules": 260
+        },
+        {
+          "file": "blue_dwarf_2.webp",
+          "size": 256,
+          "diameterSun": 37.1,
+          "granules": 205
+        }
+      ]
+    },
+    "white_giant": {
+      "tiers": [
+        {
+          "file": "white_giant_0.webp",
+          "size": 512,
+          "diameterSun": 5.75,
+          "granules": 96
+        },
+        {
+          "file": "white_giant_1.webp",
+          "size": 512,
+          "diameterSun": 8.25,
+          "granules": 76
+        },
+        {
+          "file": "white_giant_2.webp",
+          "size": 512,
+          "diameterSun": 10.8,
+          "granules": 60
+        }
+      ]
+    },
+    "blue_giant": {
+      "tiers": [
+        {
+          "file": "blue_giant_0.webp",
+          "size": 512,
+          "diameterSun": 6.83,
+          "granules": 83
+        },
+        {
+          "file": "blue_giant_1.webp",
+          "size": 512,
+          "diameterSun": 10.5,
+          "granules": 66
+        },
+        {
+          "file": "blue_giant_2.webp",
+          "size": 512,
+          "diameterSun": 14.2,
+          "granules": 52
+        }
+      ]
+    },
+    "yellow_giant": {
+      "tiers": [
+        {
+          "file": "yellow_giant_0.webp",
+          "size": 512,
+          "diameterSun": 10.8,
+          "granules": 73
+        },
+        {
+          "file": "yellow_giant_1.webp",
+          "size": 512,
+          "diameterSun": 16.5,
+          "granules": 58
+        },
+        {
+          "file": "yellow_giant_2.webp",
+          "size": 512,
+          "diameterSun": 22.2,
+          "granules": 46
+        }
+      ]
+    },
+    "red_giant": {
+      "tiers": [
+        {
+          "file": "red_giant_0.webp",
+          "size": 512,
+          "diameterSun": 58.3,
+          "granules": 48
+        },
+        {
+          "file": "red_giant_1.webp",
+          "size": 512,
+          "diameterSun": 155.0,
+          "granules": 38
+        },
+        {
+          "file": "red_giant_2.webp",
+          "size": 512,
+          "diameterSun": 251.7,
+          "granules": 30
+        }
+      ]
+    },
+    "yellow_supergiant": {
+      "tiers": [
+        {
+          "file": "yellow_supergiant_0.webp",
+          "size": 512,
+          "diameterSun": 145.8,
+          "granules": 18
+        },
+        {
+          "file": "yellow_supergiant_1.webp",
+          "size": 512,
+          "diameterSun": 367.5,
+          "granules": 14
+        },
+        {
+          "file": "yellow_supergiant_2.webp",
+          "size": 512,
+          "diameterSun": 589.2,
+          "granules": 11
+        }
+      ]
+    },
+    "red_supergiant": {
+      "tiers": [
+        {
+          "file": "red_supergiant_0.webp",
+          "size": 512,
+          "diameterSun": 608.3,
+          "granules": 13
+        },
+        {
+          "file": "red_supergiant_1.webp",
+          "size": 512,
+          "diameterSun": 1225.0,
+          "granules": 10
+        },
+        {
+          "file": "red_supergiant_2.webp",
+          "size": 512,
+          "diameterSun": 1841.7,
+          "granules": 8
+        }
+      ]
+    },
+    "white_supergiant": {
+      "tiers": [
+        {
+          "file": "white_supergiant_0.webp",
+          "size": 512,
+          "diameterSun": 82.5,
+          "granules": 15
+        },
+        {
+          "file": "white_supergiant_1.webp",
+          "size": 512,
+          "diameterSun": 137.5,
+          "granules": 12
+        },
+        {
+          "file": "white_supergiant_2.webp",
+          "size": 512,
+          "diameterSun": 192.5,
+          "granules": 9
+        }
+      ]
+    },
+    "blue_supergiant": {
+      "tiers": [
+        {
+          "file": "blue_supergiant_0.webp",
+          "size": 512,
+          "diameterSun": 82.5,
+          "granules": 14
+        },
+        {
+          "file": "blue_supergiant_1.webp",
+          "size": 512,
+          "diameterSun": 137.5,
+          "granules": 11
+        },
+        {
+          "file": "blue_supergiant_2.webp",
+          "size": 512,
+          "diameterSun": 192.5,
+          "granules": 9
+        }
+      ]
+    },
+    "carbon_star": {
+      "tiers": [
+        {
+          "file": "carbon_star_0.webp",
+          "size": 512,
+          "diameterSun": 275.0,
+          "granules": 14
+        },
+        {
+          "file": "carbon_star_1.webp",
+          "size": 512,
+          "diameterSun": 465.0,
+          "granules": 11
+        },
+        {
+          "file": "carbon_star_2.webp",
+          "size": 512,
+          "diameterSun": 655.0,
+          "granules": 9
+        }
+      ]
+    },
+    "brown_dwarf": {
+      "tiers": [
+        {
+          "file": "brown_dwarf_0.webp",
+          "size": 256,
+          "diameterSun": 0.0775,
+          "granules": 50
+        },
+        {
+          "file": "brown_dwarf_1.webp",
+          "size": 256,
+          "diameterSun": 0.1025,
+          "granules": 40
+        },
+        {
+          "file": "brown_dwarf_2.webp",
+          "size": 256,
+          "diameterSun": 0.1275,
+          "granules": 32
+        }
+      ]
+    },
+    "white_dwarf": {
+      "tiers": [
+        {
+          "file": "white_dwarf_0.webp",
+          "size": 256,
+          "diameterSun": 0.005833,
+          "granules": 0
+        },
+        {
+          "file": "white_dwarf_1.webp",
+          "size": 256,
+          "diameterSun": 0.0095,
+          "granules": 0
+        },
+        {
+          "file": "white_dwarf_2.webp",
+          "size": 256,
+          "diameterSun": 0.0132,
+          "granules": 0
+        }
+      ]
+    },
+    "magnetar": {
+      "tiers": [
+        {
+          "file": "magnetar_0.webp",
+          "size": 256,
+          "diameterSun": 1.5e-05,
+          "granules": 0
+        },
+        {
+          "file": "magnetar_1.webp",
+          "size": 256,
+          "diameterSun": 1.7e-05,
+          "granules": 0
+        },
+        {
+          "file": "magnetar_2.webp",
+          "size": 256,
+          "diameterSun": 1.9e-05,
+          "granules": 0
+        }
+      ]
+    }
+  }
+}

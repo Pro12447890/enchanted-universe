@@ -71,26 +71,95 @@
   .ing .n { margin-left: auto; color: var(--gold); font-size: 12px; }
   .empty { color: var(--muted); padding: 30px 0; text-align: center; }
   @media (max-width: 520px) { .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+
+  button, select { font: inherit; color: var(--text); }
+  button { cursor: pointer; }
+  button:focus-visible, a:focus-visible, select:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+  button.card { color: inherit; text-align: left; font: inherit; min-width: 0; }
+  .page-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #clearFocus { padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: #0d1526; color: var(--teal); }
+  .page-actions .back { margin: 0; }
+  #langBtn, select, #more { background: #0d1526; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
+  h2 { font-size: 19px; margin: 0 0 8px; }
+  .intro { color: var(--muted); max-width: 76ch; margin: 0 0 12px; }
+  .catalog-jump { display: inline-block; color: var(--teal); margin-bottom: 18px; }
+  .recommendations { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-bottom: 24px; }
+  .route { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #0d1424; }
+  .route h3 { margin: 0; font-size: 16px; color: var(--gold); }
+  .route p { margin: 8px 0; }
+  .route__items { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+  .route__item { display: flex; align-items: center; gap: 8px; flex: 1 1 150px; min-width: 0; text-align: left; background: #111e33; border: 1px solid #2a3c5a; border-radius: 8px; padding: 7px; }
+  .route__item > span:last-child { overflow-wrap: anywhere; }
+  .route__tip { color: var(--muted); font-size: 12px; }
+  .item-art { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; }
+  .item-art img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+  .slot .item-art { width: 16px; height: 16px; }
+  .big .slot .item-art { width: 40px; height: 40px; }
+  .item-art__missing { color: var(--muted); }
+  .card__station { display: block; }
+  #catalog { border-top: 1px solid var(--line); padding-top: 16px; }
+  #catalog > summary { font-size: 19px; cursor: pointer; margin-bottom: 14px; }
+  .tools label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--muted); min-width: 0; }
+  .tools select { min-width: 0; max-width: 100%; }
+  .tools .counter { margin-left: auto; }
+  .sort-help { color: var(--muted); max-width: 88ch; margin: -4px 0 12px; overflow-wrap: anywhere; }
+  .tools .sort-control { flex: 1 1 250px; }
+  .sort-control select { flex: 1; max-width: 100%; }
+  @media (max-width: 640px) { .tools label { flex: 1 1 100%; } .tools select { flex: 1; } }
+  #more { display: block; margin: 18px auto; }
+  #more[hidden] { display: none; }
+  .sheet__icon { width: 56px; height: 56px; }
+  .sheet__sub, #sheetNote { color: var(--muted); }
+  .sheet__processing { text-align: center; color: var(--muted); font-size: 12px; }
+  .ingredient-link { display: flex; flex: 1; gap: 8px; align-items: center; padding: 0; border: 0; background: none; color: var(--teal); text-align: left; }
+  .ing li { flex-wrap: wrap; }
+  .ingredient-note { width: 100%; color: var(--muted); font-size: 11px; padding-left: 38px; }
+  #sheetVariants { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+  #sheetVariants button { background: #111e33; border: 1px solid var(--line); padding: 6px 9px; border-radius: 6px; }
+  #sheetVariants button[aria-pressed=true] { border-color: var(--teal); }
+  @media (max-width: 640px) { .recommendations { grid-template-columns: 1fr; } .tools .counter { width: 100%; margin: 0; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Крафты <span>— enchanted universe</span></h1>
-    <a class="back" href="index.html">← на карту</a>
+    <h1><span data-copy="heading">Рецепты</span> <span>— enchanted universe</span></h1>
+    <div class="page-actions"><a class="back" href="achievements.html" data-copy="achievements">Достижения</a><a class="back" href="index.html" data-copy="back">← на карту</a>
+      <button id="langBtn" type="button">RU</button></div>
   </header>
-  <div class="tools">
-    <input id="search" type="search" placeholder="Поиск по названию…" autocomplete="off" spellcheck="false">
-    <span class="counter" id="counter"></span>
-  </div>
-  <div class="grid" id="grid"></div>
-  <p class="empty" id="empty" hidden>Ничего не нашлось.</p>
+  <main>
+    <section aria-labelledby="recTitle">
+      <h2 id="recTitle" data-copy="rec">Рекомендации</h2>
+      <p class="intro" data-copy="intro"></p>
+      <a class="catalog-jump" href="#catalog" id="catalogJump" data-copy="jump">Открыть полный каталог ↓</a>
+      <div id="recommendations" class="recommendations"></div>
+    </section>
+    <details id="catalog" open>
+      <summary data-copy="all">Все рецепты</summary>
+      <div class="tools">
+        <input id="search" type="search" placeholder="Поиск по результату или ингредиенту…" autocomplete="off" spellcheck="false" aria-label="Поиск рецептов">
+        <label><span data-copy="station">Способ изготовления</span> <select id="station"></select></label>
+        <label><span data-copy="collection">Категория</span> <select id="collection" aria-describedby="editorialHelp"></select></label>
+        <label><span data-copy="category">Подборка</span> <select id="category"></select></label>
+        <label><span data-copy="bookCategory">Рубрика книги рецептов</span> <select id="bookCategory"></select></label>
+        <label class="sort-control" for="sort"><span data-copy="sort">Порядок</span> <select id="sort" aria-describedby="sortHelp storageNote"></select></label>
+        <span class="counter" id="counter" role="status" aria-live="polite"></span>
+      </div>
+      <p class="sort-help" id="editorialHelp" data-copy="editorialHelp">«Популярное» — редакционная подборка полезных рецептов для освоения космоса. Реальные открытия на этом устройстве учитываются отдельно.</p>
+      <p class="sort-help" id="sortHelp"></p>
+      <p class="sort-help" id="itemFocus" hidden><span id="focusedName"></span> <button type="button" id="clearFocus" data-copy="clearFocus">Показать все результаты</button></p>
+      <p class="sort-help" id="storageNote" hidden role="status"></p>
+      <div class="grid" id="grid"></div>
+      <p class="empty" id="empty" hidden data-copy="empty">Ничего не нашлось.</p>
+      <button type="button" id="more" hidden data-copy="more">Показать ещё</button>
+    </details>
+  </main>
 </div>
 
 <div class="modal" id="modal" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet__head">
-      <img class="sheet__icon" id="sheetIcon" alt="">
+      <span id="sheetArt"></span>
       <div>
         <h2 id="sheetTitle"></h2>
         <div class="sheet__sub" id="sheetSub"></div>
@@ -99,111 +168,21 @@
     </div>
     <div class="big" id="sheetGrid"></div>
     <div class="big__station" id="sheetStation"></div>
+    <p id="sheetNote"></p>
+    <p id="sheetProcessing" class="sheet__processing"></p>
+    <h3 data-copy="variants">Способы изготовления результата</h3>
+    <div id="sheetVariants"></div>
+    <h3 data-copy="ingredients">Ингредиенты</h3>
     <ul class="ing" id="sheetIng"></ul>
   </div>
 </div>
 
-<script src="crafts-data.js"></script>
-<script>
-"use strict";
-(function () {
-  const DATA = window.EU_CRAFTS || { items: {}, recipes: [] };
-  const icon = (id) => (DATA.items[id] || {}).icon || "";
-  const name = (id) => (DATA.items[id] || {}).name || "—";
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-
-  // Сколько чего нужно: по сетке (или по входу плавки), без повторов.
-  function ingredients(recipe) {
-    const counts = new Map();
-    const cells = recipe.station === "печь" ? [recipe.input] : recipe.grid.flat();
-    for (const id of cells) {
-      if (!id) continue;
-      counts.set(id, (counts.get(id) || 0) + 1);
-    }
-    return [...counts.entries()];
-  }
-
-  const grid = document.getElementById("grid");
-  const counter = document.getElementById("counter");
-  const empty = document.getElementById("empty");
-  const search = document.getElementById("search");
-  const modal = document.getElementById("modal");
-
-  function slot(id, cls) {
-    const c = cls ? " " + cls : "";
-    return '<span class="slot' + c + '">' + (id ? '<img src="' + icon(id) + '" alt="" title="' + esc(name(id)) + '">' : "") + "</span>";
-  }
-
-  function card(recipe, index) {
-    const result = recipe.result;
-    const cells = [];
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 3; col++) {
-        const id = recipe.station === "печь" ? (row === 1 && col === 1 ? recipe.input : null) : recipe.grid[row][col];
-        cells.push(slot(id));
-      }
-    }
-    return '<article class="card" data-index="' + index + '" tabindex="0" role="button">' +
-      '<div class="card__top">' +
-      '<img class="card__icon" src="' + icon(result.id) + '" alt="">' +
-      '<span class="card__name">' + esc(name(result.id)) + "</span>" +
-      (result.count > 1 ? '<span class="card__count">×' + result.count + "</span>" : "") +
-      "</div>" +
-      '<div class="mini">' + cells.join("") + "</div>" +
-      '<div class="card__station">' + esc(recipe.station) + "</div>" +
-      "</article>";
-  }
-
-  function render() {
-    const query = search.value.trim().toLowerCase();
-    const list = DATA.recipes.filter((recipe) => {
-      if (!query) return true;
-      return name(recipe.result.id).toLowerCase().includes(query);
-    });
-    grid.innerHTML = list.map((recipe) => card(recipe, DATA.recipes.indexOf(recipe))).join("");
-    counter.textContent = list.length + " из " + DATA.recipes.length;
-    empty.hidden = list.length > 0;
-  }
-
-  function open(recipe) {
-    const result = recipe.result;
-    document.getElementById("sheetIcon").src = icon(result.id);
-    document.getElementById("sheetTitle").textContent = name(result.id);
-    document.getElementById("sheetSub").textContent = result.count > 1 ? "получится " + result.count + " шт." : "получится 1 шт.";
-    const cells = [];
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 3; col++) {
-        const id = recipe.station === "печь" ? (row === 1 && col === 1 ? recipe.input : null) : recipe.grid[row][col];
-        cells.push(slot(id));
-      }
-    }
-    document.getElementById("sheetGrid").innerHTML = cells.join("");
-    document.getElementById("sheetStation").textContent = "Ингредиенты выкладываются в блоке: " + recipe.station;
-    document.getElementById("sheetIng").innerHTML = ingredients(recipe)
-      .map(([id, n]) => '<li><img src="' + icon(id) + '" alt=""><span>' + esc(name(id)) + '</span><span class="n">×' + n + "</span></li>")
-      .join("");
-    modal.hidden = false;
-  }
-
-  grid.addEventListener("click", (event) => {
-    const cardEl = event.target.closest(".card");
-    if (!cardEl) return;
-    open(DATA.recipes[Number(cardEl.dataset.index)]);
-  });
-  grid.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    const cardEl = event.target.closest(".card");
-    if (!cardEl) return;
-    event.preventDefault();
-    open(DATA.recipes[Number(cardEl.dataset.index)]);
-  });
-  document.getElementById("close").addEventListener("click", () => { modal.hidden = true; });
-  modal.addEventListener("click", (event) => { if (event.target === modal) modal.hidden = true; });
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") modal.hidden = true; });
-  search.addEventListener("input", render);
-
-  render();
-})();
-</script>
+<script src="js/i18n.js?v=add0001f63"></script>
+<script src="crafts-data.js?v=14ee681205"></script>
+<script src="js/crafts-recommendations.js?v=4a14fc3dc8"></script>
+<script src="js/crafts-meta.js?v=f763e1a1f9"></script>
+<script src="js/crafts-categories.js?v=6875098c6a"></script>
+<script src="js/crafts-sorting.js?v=cc45cde33b"></script>
+<script src="js/crafts-view.js?v=c527ec89e8"></script>
 </body>
 </html>

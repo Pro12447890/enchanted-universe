@@ -1,15 +1,41 @@
-/* Deterministic metadata parallel to mod BlackHolePhysics; positions are unchanged. */
-(function(){'use strict';
- const RS=2.95325008;
- function profile(hole,worldSeed){
-  const unit=window.EUOrbits?.unit||((x)=>{let h=2166136261>>>0;for(const c of String(x))h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0)/4294967296});
-  const key=String(worldSeed)+':'+String(hole.id);
-  const mass=Number(hole.massSolar)>0?Number(hole.massSolar):10**(4.5+4.5*unit(key+':mass'));
-  const spin=Number.isFinite(Number(hole.spin))?Number(hole.spin):.05+.93*unit(key+':spin');
-  const accretion=Number.isFinite(Number(hole.accretion))?Number(hole.accretion):.01+.49*unit(key+':accretion');
-  const temperature=Number(hole.diskTemperatureK)>0?Number(hole.diskTemperatureK):2500+14500*Math.sqrt(accretion)*(1+.45*spin);
-  let rgb=hole.diskRgb?('#'+String(hole.diskRgb).replace(/^#/,'')):(temperature<6500?'#ffb05f':temperature<11500?'#fff1c7':'#c4dfff');
-  return{massSolar:mass,schwarzschildKm:Number(hole.schwarzschildKm)>0?Number(hole.schwarzschildKm):mass*RS,spin,accretion,diskTemperatureK:temperature,diskColor:rgb};
- }
- const api={RS_KM_PER_SOLAR_MASS:RS,profile};if(typeof window!=='undefined')window.EUBlackHole=api;if(typeof module!=='undefined')module.exports=api;
-})();
+/* Explicit BH metadata only. Missing physical fields are not synthesized from object IDs. */
+(function (root) {
+  'use strict';
+  const RS = 2.95325008;
+  function number(value) {
+    if (typeof value !== 'number' && typeof value !== 'string' || typeof value === 'string' && !value.trim()) return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+  const positive = value => { const n = number(value); return n !== null && n > 0 ? n : null; };
+  const nonnegative = value => { const n = number(value); return n !== null && n >= 0 ? n : null; };
+  function color(value) {
+    if (typeof value === 'number') return Number.isInteger(value) && value >= 0 && value <= 0xffffff
+      ? '#' + value.toString(16).padStart(6, '0') : null;
+    return typeof value === 'string' && /^#?[0-9a-f]{6}$/i.test(value)
+      ? '#' + value.replace(/^#/, '').toLowerCase() : null;
+  }
+  function profile(hole, worldSeed) {
+    const h = hole && typeof hole === 'object' ? hole : {};
+    const massSolar = positive(h.massSolar), suppliedRadius = positive(h.schwarzschildKm);
+    const derivedRadius = massSolar === null ? null : massSolar * RS;
+    const schwarzschildKm = suppliedRadius ?? (Number.isFinite(derivedRadius) && derivedRadius > 0 ? derivedRadius : null);
+    const rawSpin = number(h.spin), spin = rawSpin !== null && rawSpin >= 0 && rawSpin <= 1 ? rawSpin : null;
+    const accretion = nonnegative(h.accretion), diskTemperatureK = positive(h.diskTemperatureK);
+    const diskColor = color(h.diskRgb);
+    const provenance = Object.freeze({
+      massSolar: massSolar === null ? 'unavailable' : 'supplied',
+      schwarzschildKm: suppliedRadius !== null ? 'supplied' : schwarzschildKm === null ? 'unavailable' : 'derived_from_supplied_mass',
+      spin: spin === null ? 'unavailable' : 'supplied',
+      accretion: accretion === null ? 'unavailable' : 'supplied',
+      diskTemperatureK: diskTemperatureK === null ? 'unavailable' : 'supplied',
+      diskColor: diskColor === null ? 'unavailable' : 'supplied_display_color'
+    });
+    return Object.freeze({ massSolar, schwarzschildKm, spin, accretion, diskTemperatureK, diskColor, provenance,
+      gasSupplyStatus: accretion === null ? 'unknown' : accretion === 0 ? 'explicit_zero' : 'supplied',
+      naturalOccurrenceClaimed: false });
+  }
+  const api = Object.freeze({ RS_KM_PER_SOLAR_MASS: RS, profile });
+  root.EUBlackHole = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
